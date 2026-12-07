@@ -1,0 +1,17 @@
+{"kind":"meta","format":"odeug_world_seeds","version":1}
+{"kind":"seed","text":"0","seed":0}
+{"kind":"seed","text":"-1","seed":-1}
+{"kind":"seed","text":"+42","seed":42}
+{"kind":"seed","text":" 12345 ","seed":12345}
+{"kind":"seed","text":"9223372036854775807","seed":9223372036854775807}
+{"kind":"seed","text":"9223372036854775808","seed":-590260884831411150}
+{"kind":"seed","text":"-9223372036854775808","seed":-9223372036854775808}
+{"kind":"seed","text":"abc","seed":-1792535898324117685}
+{"kind":"seed","text":"ñandú","seed":9169961033855982949}
+{"kind":"seed","text":"😀","seed":-1881279744732067624}
+{"kind":"seed","text":"  hello world  ","seed":8618312879776256743}
+{"kind":"seed","text":"0x10","seed":-6329571803251521068}
+{"kind":"seed","text":"Odeug","seed":-6925624408625477071}
+{"kind":"seed","text":"semilla con espacios internos","seed":-1531226667403578637}
+{"kind":"seed","text":"\u0001\u0002","seed":-3750763034362895579}
+{"kind":"seed","text":"123abc","seed":3235859959070590341}

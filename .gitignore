@@ -1,0 +1,10 @@
+# Artefactos de compilación de Cargo
+/target/
+
+# Configuración y datos de usuario generados en tiempo de ejecución
+config/input.json
+*.log
+
+# Basura de sistemas de archivos (macOS)
+.DS_Store
+._*

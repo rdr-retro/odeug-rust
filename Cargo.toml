@@ -1,0 +1,24 @@
+[package]
+name = "odeug-rust"
+version = "0.1.0"
+edition = "2024"
+description = "Rust rewrite of the Odeug voxel game"
+
+# `cargo run` sin `--release` es la forma documentada de jugar. Con el perfil
+# `dev` sin optimizar, generar un chunk procedural cuesta decenas de
+# milisegundos y el juego da tirones frente al Java con JIT. Optimizar el
+# código propio mantiene el arranque rápido de compilar y los FPS estables;
+# las dependencias se quedan en el nivel por defecto para no alargar en exceso
+# la primera compilación.
+[profile.dev]
+opt-level = 2
+
+[dependencies]
+gl = "0.14"
+glam = "0.34"
+glfw = "0.63"
+image = { version = "0.25", default-features = false, features = ["png", "gif"] }
+libc = "0.2"
+rodio = { version = "0.21", default-features = false, features = ["playback", "mp3", "vorbis"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,54 @@
+{"kind":"clientSettings","text":"","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=92.5","fallbackFovBits":1117126656,"fovBits":1119420416,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees= 80\nshowClouds=false\nuse3DClouds=true","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":false,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80f\nshowClouds=TRUE\nuse3DClouds=False","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=0x1.4p6\nshowClouds=True\nuse3DClouds=yes","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=Infinity\nshowClouds=\nuse3DClouds=","fallbackFovBits":1117126656,"fovBits":2139095040,"showClouds":false,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=-Infinity","fallbackFovBits":1117126656,"fovBits":-8388608,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=NaN","fallbackFovBits":1117126656,"fovBits":2143289344,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=not-a-number\nshowClouds=yes","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":false,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=\nshowClouds=true","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"# comentario\n! otro comentario\nfovDegrees:70\nshowClouds true\nuse3DClouds:false","fallbackFovBits":1117126656,"fovBits":1116471296,"showClouds":true,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees  =  110.25  \nshowClouds = true\nuse3DClouds = false","fallbackFovBits":1117126656,"fovBits":1121746944,"showClouds":true,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=75\nshowClouds=false\nuse3DClouds=false","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":false,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=75\nshowClouds\\=x=on\nuse3DClouds=true","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80\\\n.5","fallbackFovBits":1117126656,"fovBits":1117847552,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=\\u0038\\u0030\nshowClouds=\\u0074rue","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"  fovDegrees\t=\t85\t\n  showClouds  true\n","fallbackFovBits":1117126656,"fovBits":1118437376,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=-NaN","fallbackFovBits":1117126656,"fovBits":2143289344,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=+NaN","fallbackFovBits":1117126656,"fovBits":2143289344,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=+80","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=1.","fallbackFovBits":1117126656,"fovBits":1065353216,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=.5","fallbackFovBits":1117126656,"fovBits":1056964608,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0X1.8P1","fallbackFovBits":1117126656,"fovBits":1077936128,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1.8p+1","fallbackFovBits":1117126656,"fovBits":1077936128,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x.8p0","fallbackFovBits":1117126656,"fovBits":1056964608,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1.p0","fallbackFovBits":1117126656,"fovBits":1065353216,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p-1","fallbackFovBits":1117126656,"fovBits":1056964608,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p999","fallbackFovBits":1117126656,"fovBits":2139095040,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p-999","fallbackFovBits":1117126656,"fovBits":0,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p0d","fallbackFovBits":1117126656,"fovBits":1065353216,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80d","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80F","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80.","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80 \nshowClouds=true \nuse3DClouds= true ","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":false,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=80\nemoji=\\uD83D\\uDE00\nshowClouds=true","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80\nemoji=?\nshowClouds=false","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":false,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80\t\nshowClouds=\ttrue\t\nuse3DClouds=true\t","fallbackFovBits":1117126656,"fovBits":1117782016,"showClouds":false,"use3DClouds":false}
+{"kind":"clientSettings","text":"fovDegrees=inf","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=infinity","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=nan","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=Inf","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=Infinityf","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=NaNf","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=1.e2","fallbackFovBits":1117126656,"fovBits":1120403456,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=1e2.","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=1e","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=..5","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x.p0","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=0x1p0fD","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=\r\n80\r\nshowClouds=false\r\n","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":false,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=\r80\rshowClouds=false\ruse3DClouds=true","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":false,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80\\\n  .5\nshowClouds=true","fallbackFovBits":1117126656,"fovBits":1117847552,"showClouds":true,"use3DClouds":true}
+{"kind":"clientSettings","text":"fovDegrees=80\\\\\nshowClouds=false","fallbackFovBits":1117126656,"fovBits":1117126656,"showClouds":false,"use3DClouds":true}

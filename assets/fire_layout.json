@@ -1,0 +1,91 @@
+{
+  "format": "odeug_fire_layout",
+  "version": 1,
+  "gif": "fire.gif",
+  "gifPath": "fire.gif",
+  "camera": {
+    "pitchDeg": -43.1741,
+    "yawDeg": 804.0339,
+    "zoom": 151.2139
+  },
+  "layers": [
+    {
+      "name": "Fire 04",
+      "x": -0.0300,
+      "y": 0.5200,
+      "z": -0.4900,
+      "width": 0.9200,
+      "height": 1.0500,
+      "stretchUp": 1.2400,
+      "yawDeg": 0.0000,
+      "tiltXDeg": 10.0000,
+      "tiltZDeg": 0.0000,
+      "alpha": 1.0000
+    },
+    {
+      "name": "Fire 05",
+      "x": 0.0300,
+      "y": 0.5200,
+      "z": 0.4900,
+      "width": 0.9400,
+      "height": 1.0500,
+      "stretchUp": 1.2500,
+      "yawDeg": 0.0000,
+      "tiltXDeg": -17.0000,
+      "tiltZDeg": 3.0000,
+      "alpha": 1.0000
+    },
+    {
+      "name": "Fire 06",
+      "x": -0.4900,
+      "y": 0.5200,
+      "z": 0.0300,
+      "width": 0.9600,
+      "height": 1.0500,
+      "stretchUp": 1.2500,
+      "yawDeg": -93.0000,
+      "tiltXDeg": -25.0000,
+      "tiltZDeg": -1.0000,
+      "alpha": 1.0000
+    },
+    {
+      "name": "Fire 07",
+      "x": 0.4100,
+      "y": 0.5200,
+      "z": 0.0300,
+      "width": 1.0000,
+      "height": 1.0500,
+      "stretchUp": 1.2500,
+      "yawDeg": -88.0000,
+      "tiltXDeg": 15.0000,
+      "tiltZDeg": 0.0000,
+      "alpha": 1.0000
+    },
+    {
+      "name": "Fire 08",
+      "x": 0.0000,
+      "y": 0.5200,
+      "z": 0.0000,
+      "width": 0.7000,
+      "height": 1.0500,
+      "stretchUp": 1.2400,
+      "yawDeg": 0.0000,
+      "tiltXDeg": 0.0000,
+      "tiltZDeg": 0.0000,
+      "alpha": 1.0000
+    },
+    {
+      "name": "Fire 09",
+      "x": 0.0000,
+      "y": 0.5200,
+      "z": 0.0000,
+      "width": 0.7000,
+      "height": 1.0500,
+      "stretchUp": 1.2500,
+      "yawDeg": 90.0000,
+      "tiltXDeg": 0.0000,
+      "tiltZDeg": 0.0000,
+      "alpha": 1.0000
+    }
+  ]
+}
