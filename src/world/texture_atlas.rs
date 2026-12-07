@@ -145,7 +145,7 @@ impl TextureAtlas {
     /// si faltan). El lienzo resultante conserva las mismas coordenadas que el
     /// `texture.png` del juego Java, así que las regiones UV no cambian.
     pub fn load() -> Result<Self, String> {
-        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+        let assets = crate::paths::assets_dir().to_path_buf();
         let sprites = parse_block_sprites(&assets)?;
 
         let mut image = RgbaImage::new(ATLAS_WIDTH, ATLAS_HEIGHT);
@@ -285,7 +285,7 @@ impl Drop for TextureAtlas {
 /// la síntesis de alfa del fondo negro y el escalado nearest. La herramienta
 /// `split_textures` usa esta función para escribir los PNG individuales.
 fn scaled_fire_frames() -> Result<Vec<RgbaImage>, String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fire.gif");
+    let path = crate::paths::asset("fire.gif");
     let file = File::open(&path)
         .map_err(|error| format!("No se pudo abrir {}: {error}", path.display()))?;
     let decoder = image::codecs::gif::GifDecoder::new(BufReader::new(file))

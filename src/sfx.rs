@@ -7,7 +7,7 @@
 use std::{
     fs,
     io::Cursor,
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use rodio::{Decoder, OutputStream, OutputStreamBuilder, Sink, Source};
@@ -30,7 +30,7 @@ pub struct SfxManager {
 
 impl SfxManager {
     pub fn new(sfx_volume: f32) -> Self {
-        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sfx");
+        let directory = crate::paths::asset("sfx");
         let button_sound = load_sound(&directory.join("buttonmenu.ogg"));
         let block_sound = load_sound(&directory.join("block.ogg"));
 
@@ -171,9 +171,7 @@ mod tests {
     #[test]
     fn bundled_ogg_files_decode() {
         for name in ["buttonmenu.ogg", "block.ogg"] {
-            let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("assets/sfx")
-                .join(name);
+            let path = crate::paths::asset("sfx").join(name);
             let bytes = fs::read(&path).expect("efecto OGG incluido");
             Decoder::try_from(Cursor::new(bytes)).expect("OGG Vorbis decodificable");
         }

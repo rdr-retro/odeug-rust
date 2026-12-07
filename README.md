@@ -78,6 +78,22 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1
 
 En macOS/Linux se mantiene `./run.sh`.
 
+### Distribución portable
+
+El binario resuelve la carpeta `assets/` en tiempo de ejecución: primero usa la
+que está junto al ejecutable, después la del directorio padre (por si el `.exe`
+va en `bin/`) y, si no existen, cae a la raíz del proyecto para desarrollo con
+`cargo run`. La variable de entorno `ODEUG_ASSETS_DIR` permite forzar otra
+carpeta de recursos, por ejemplo:
+
+```powershell
+$env:ODEUG_ASSETS_DIR = "D:\Odeug\assets"
+.\odeug-rust.exe
+```
+
+Por eso una release puede descomprimirse en cualquier ruta: no contiene rutas
+absolutas de la máquina que la compiló.
+
 ## Referencia
 
 El inventario de llamadas LWJGL está en [`docs/lwjgl_inventory.md`](docs/lwjgl_inventory.md).

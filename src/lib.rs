@@ -14,6 +14,7 @@ pub mod input;
 pub mod joml;
 pub mod lighting;
 pub mod music;
+pub mod paths;
 pub mod player;
 pub mod player_render;
 pub mod sfx;

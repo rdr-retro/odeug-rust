@@ -7,8 +7,6 @@
 //!
 //! [`Engine`]: crate::engine::Engine
 
-use std::path::Path;
-
 /// Textura 2D cargada en la GPU.
 pub struct Texture2D {
     id: u32,
@@ -25,9 +23,7 @@ impl Texture2D {
     ///
     /// El wrap se fija siempre a `GL_CLAMP_TO_EDGE`, igual que el original.
     pub fn load(name: &str, black_is_transparent: bool, linear: bool) -> Result<Self, String> {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("assets")
-            .join(name);
+        let path = crate::paths::asset(name);
         let mut image = image::open(&path)
             .map_err(|error| format!("No se pudo abrir {}: {error}", path.display()))?
             .to_rgba8();

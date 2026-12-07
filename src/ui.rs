@@ -234,7 +234,7 @@ pub struct UiRenderer {
 impl UiRenderer {
     /// Carga los sprites originales de splash e inventario, la fuente bitmap, el logo y el atlas; prepara los recursos OpenGL.
     pub fn new(atlas: &TextureAtlas) -> Result<Self, String> {
-        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+        let assets = crate::paths::assets_dir().to_path_buf();
         let font_json = std::fs::read_to_string(assets.join("font").join("font.json"))
             .map_err(|error| format!("No se pudo leer font.json: {error}"))?;
         let entries: Vec<Value> = serde_json::from_str(&font_json)
@@ -280,9 +280,7 @@ impl UiRenderer {
             return Err("El sprite block_menu.png no contiene píxeles visibles".into());
         }
         let block_menu_size = ((max_x - min_x) as f32, (max_y - min_y) as f32);
-        let menu_json = std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/block_menu.json"),
-        )
+        let menu_json = std::fs::read_to_string(crate::paths::asset("block_menu.json"))
         .map_err(|error| format!("No se pudo leer block_menu.json: {error}"))?;
         let menu_data: Value = serde_json::from_str(&menu_json)
             .map_err(|error| format!("block_menu.json no es válido: {error}"))?;
@@ -300,12 +298,11 @@ impl UiRenderer {
                 .collect()
         };
         let block_menu_items = parse_slots("items");
-        let logo = image::open(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/odeug.png"))
+        let logo = image::open(crate::paths::asset("odeug.png"))
             .map_err(|error| format!("No se pudo cargar el logo de Odeug: {error}"))?
             .to_rgba8();
         let logo_aspect = logo.height() as f32 / logo.width().max(1) as f32;
-        let dashboard_button_image =
-            image::open(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/dashboard_b1.png"))
+        let dashboard_button_image = image::open(crate::paths::asset("dashboard_b1.png"))
                 .map_err(|error| {
                     format!("No se pudo cargar la textura de botones de pausa: {error}")
                 })?

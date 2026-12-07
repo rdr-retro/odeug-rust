@@ -54,7 +54,7 @@ pub struct MusicManager {
 impl MusicManager {
     /// Escanea `assets/music` y prepara los pools de menú y juego.
     pub fn new(music_volume: f32) -> Self {
-        let music_directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/music");
+        let music_directory = crate::paths::assets_dir().join("music");
         let mut all_tracks = Vec::new();
         if let Ok(entries) = fs::read_dir(&music_directory) {
             for entry in entries.flatten() {

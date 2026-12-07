@@ -1,6 +1,6 @@
 [package]
 name = "odeug-rust"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Rust rewrite of the Odeug voxel game"
 
