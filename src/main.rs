@@ -1,4 +1,4 @@
-use std::fs;
+﻿use std::fs;
 use std::path::{Path, PathBuf};
 
 use glam::Vec3;
@@ -32,8 +32,8 @@ use odeug_rust::{
 
 const MIN_FOV: f32 = MIN_FOV_DEGREES;
 const MAX_FOV: f32 = MAX_FOV_DEGREES;
-/// Intervalo mínimo entre estampados consecutivos del pincel mientras se
-/// mantiene pulsado un botón, para que el trazo sea continuo sin acumular
+/// Intervalo mÃ­nimo entre estampados consecutivos del pincel mientras se
+/// mantiene pulsado un botÃ³n, para que el trazo sea continuo sin acumular
 /// altura a 60 Hz.
 const SCULPT_STROKE_INTERVAL_SECONDS: f64 = 0.12;
 const INPUT_PAGE_COUNT: usize = 6;
@@ -94,7 +94,7 @@ fn save_client_settings(
 fn save_input_config(path: &Path, controls: &Controls) {
     if let Err(error) = controls.config.save(path) {
         eprintln!(
-            "No se pudo guardar la configuración de entrada ({}): {error}",
+            "No se pudo guardar la configuraciÃ³n de entrada ({}): {error}",
             path.display()
         );
     }
@@ -437,6 +437,28 @@ fn player_camera(player: &Player, partial: f32, fov_degrees: f32) -> Camera {
     Camera::with_fov_degrees(camera_position, yaw, pitch, fov_degrees)
 }
 
+/// Abre la web del proyecto en el navegador predeterminado del sistema.
+///
+/// Se usa desde el botón "Website" del menú principal. El comando se lanza en
+/// segundo plano para no bloquear el bucle del juego ni cerrar la ventana si
+/// falla; cualquier error se registra en `stderr`.
+fn open_website(url: &str) {
+    #[cfg(target_os = "windows")]
+    let result = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
+
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open").arg(url).spawn();
+
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    let result = std::process::Command::new("xdg-open").arg(url).spawn();
+
+    if let Err(error) = result {
+        eprintln!("No se pudo abrir la web {url}: {error}");
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut engine = Engine::new("odeug", 1280, 720)?;
     engine.set_vsync(true);
@@ -489,10 +511,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         BlockId::Snow,
         BlockId::Air,
     ];
-    // Marcas temporales del último estampado de cada pincel para repetir la
-    // modificación mientras se mantiene pulsado el botón, como un trazo de
+    // Marcas temporales del Ãºltimo estampado de cada pincel para repetir la
+    // modificaciÃ³n mientras se mantiene pulsado el botÃ³n, como un trazo de
     // Blender. Son independientes para que esculpir y cavar no se bloqueen
-    // entre sí si se pulsan ambos botones.
+    // entre sÃ­ si se pulsan ambos botones.
     let mut last_sculpt_time = f64::NEG_INFINITY;
     let mut last_carve_time = f64::NEG_INFINITY;
     let mut fov_degrees = client_settings.fov_degrees;
@@ -680,7 +702,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         ticks += 1;
                     }
                     for _ in 0..ticks {
-                        // Sin voxeles: no hay collisión contra bloques. La altura
+                        // Sin voxeles: no hay collisiÃ³n contra bloques. La altura
                         // del plano se ajusta en el render.
                         player.update_physics_with_actions(&actions, MS_PER_TICK as f32, &empty_world);
                         if player.take_step_sound() {
@@ -941,7 +963,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     UiScreen::MainMenu => match button {
                         0 => screen = UiScreen::WorldSelect,
                         1 => screen = UiScreen::Multiplayer,
-                        2 => screen = UiScreen::CreateWorld,
+                        2 => open_website("https://github.com/rdr-retro/odeug-releases"),
                         3 => {
                             options_return = UiScreen::MainMenu;
                             ui.reset_pause_tabs(now);
@@ -1127,7 +1149,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             let seed = resolve_world_seed(&world_seed, random_seed);
 
                             // El plano se construye en la pantalla Loading, que
-                            // lee este sidecar recién guardado.
+                            // lee este sidecar reciÃ©n guardado.
                             landmass_terrain = None;
                             let spawn = SpawnPoint::new(8.5, 1.0, 8.5);
                             let metadata = WorldMetadata::new(
@@ -1300,8 +1322,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if let Some(hit) = plane.raycast(ray_origin, ray_direction) {
                     plane.set_cursor(Some(hit));
 
-                    // Clic derecho: esculpir una cúpula esférica. Mientras se
-                    // mantiene pulsado se repite el estampado con un pequeño
+                    // Clic derecho: esculpir una cÃºpula esfÃ©rica. Mientras se
+                    // mantiene pulsado se repite el estampado con un pequeÃ±o
                     // intervalo para que el trazo se sienta continuo.
                     let stroke = actions.place_just
                         || (actions.place_action
@@ -1311,7 +1333,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         last_sculpt_time = now;
                     }
                     // Clic izquierdo: cavar con el mismo pincel. Igual que al
-                    // esculpir, se repite mientras el botón siga pulsado.
+                    // esculpir, se repite mientras el botÃ³n siga pulsado.
                     let carve = actions.use_just
                         || (actions.use_action
                             && now - last_carve_time >= SCULPT_STROKE_INTERVAL_SECONDS);

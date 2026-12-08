@@ -809,7 +809,7 @@ impl UiRenderer {
         let gap = 6.0;
         let start_x = center - btn_w * 0.5;
         let start_y = gui_height * 0.5 - 15.0;
-        let labels = ["Singleplayer", "Multiplayer", "Create World"];
+        let labels = ["Singleplayer", "Multiplayer", "Website"];
         for (index, label) in labels.iter().enumerate() {
             self.main_button(
                 out,
