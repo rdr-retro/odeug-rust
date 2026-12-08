@@ -1123,10 +1123,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 }
                             }
                         }
-                        4 => {}
-                        10 => screen = UiScreen::MainMenu,
-                        11 => {}
-                        12 => screen = UiScreen::CreateWorld,
+                        4 => screen = UiScreen::MainMenu,
                         _ => {}
                     },
                     UiScreen::CreateWorld => match button {
