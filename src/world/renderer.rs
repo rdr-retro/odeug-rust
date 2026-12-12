@@ -5,6 +5,7 @@ use std::rc::Rc;
 use crate::camera::Camera;
 use crate::world::atmosphere::WorldAtmosphere;
 use crate::world::chunk::VoxelChunk;
+use crate::world::clouds::{CLOUD_BASE_HEIGHT, CLOUD_TOP_HEIGHT};
 use crate::world::texture_atlas::{TextureAtlas, TextureRegion};
 
 const VERTEX_SHADER: &str = r#"#version 330 core
@@ -48,7 +49,32 @@ uniform float uRenderDistanceChunks;
 uniform vec4 uFireFrames[12];
 uniform vec4 uWaterFrames[5];
 uniform vec4 uLavaFrames[5];
+// Cloud shadow uniforms.
+uniform float uCloudShadowStrength;
+uniform vec3 uCloudLightDir;
+uniform vec3 uCloudLightColor;
+uniform float uCloudBaseHeight;
+uniform float uCloudTopHeight;
+uniform float uCloudCoverage;
+uniform sampler2D uCloudShadowMap;
 out vec4 FragColor;
+
+// Sample cloud shadow at world position.
+float sampleCloudShadow(vec3 worldPos) {
+    if (uCloudCoverage <= 0.01 || uCloudShadowStrength <= 0.0) return 1.0;
+
+    // Project position along light direction to cloud layer.
+    float cloudHeight = mix(uCloudBaseHeight, uCloudTopHeight, 0.5);
+    float t = (cloudHeight - worldPos.y) / uCloudLightDir.y;
+    if (t <= 0.0) return 1.0; // Light from below or level.
+
+    vec3 cloudPos = worldPos + uCloudLightDir * t;
+    // Simple 2D shadow map lookup (could be enhanced with 3D texture).
+    vec2 shadowUv = cloudPos.xz * 0.001 + 0.5; // Scale for world size.
+    float shadow = texture(uCloudShadowMap, shadowUv).r;
+    return mix(1.0, 0.3, shadow * uCloudShadowStrength);
+}
+
 void main() {
     vec4 texel;
     float blockType = abs(vMaterial);
@@ -104,7 +130,10 @@ void main() {
     float fogDensity = mix(0.0020, 0.0600, uFogStrength);
     float fogFactor = clamp(1.0 - exp(-distToCam * fogDensity), 0.0, 0.98);
     fogBlend = max(fogBlend, fogFactor);
-    texel.rgb *= uSkyLightColor;
+
+    // Apply cloud shadows.
+    float cloudShadow = sampleCloudShadow(vWorldPos);
+    texel.rgb *= uSkyLightColor * cloudShadow;
     texel.rgb = mix(texel.rgb, uFogColor, clamp(fogBlend, 0.0, 0.98));
     FragColor = texel;
 }
@@ -130,6 +159,14 @@ pub struct ChunkProgram {
     fire_frames_uniform: i32,
     water_frames_uniform: i32,
     lava_frames_uniform: i32,
+    // Cloud shadow uniforms.
+    cloud_shadow_strength_uniform: i32,
+    cloud_light_dir_uniform: i32,
+    cloud_light_color_uniform: i32,
+    cloud_base_height_uniform: i32,
+    cloud_top_height_uniform: i32,
+    cloud_coverage_uniform: i32,
+    cloud_shadow_map_uniform: i32,
 }
 
 impl ChunkProgram {
@@ -170,6 +207,28 @@ impl ChunkProgram {
         let lava_frames_uniform = unsafe {
             gl::GetUniformLocation(program, CString::new("uLavaFrames[0]").unwrap().as_ptr())
         };
+        // Cloud shadow uniforms.
+        let cloud_shadow_strength_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudShadowStrength").unwrap().as_ptr())
+        };
+        let cloud_light_dir_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudLightDir").unwrap().as_ptr())
+        };
+        let cloud_light_color_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudLightColor").unwrap().as_ptr())
+        };
+        let cloud_base_height_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudBaseHeight").unwrap().as_ptr())
+        };
+        let cloud_top_height_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudTopHeight").unwrap().as_ptr())
+        };
+        let cloud_coverage_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudCoverage").unwrap().as_ptr())
+        };
+        let cloud_shadow_map_uniform = unsafe {
+            gl::GetUniformLocation(program, CString::new("uCloudShadowMap").unwrap().as_ptr())
+        };
         Ok(Self {
             program,
             view_projection_uniform,
@@ -184,6 +243,13 @@ impl ChunkProgram {
             fire_frames_uniform,
             water_frames_uniform,
             lava_frames_uniform,
+            cloud_shadow_strength_uniform,
+            cloud_light_dir_uniform,
+            cloud_light_color_uniform,
+            cloud_base_height_uniform,
+            cloud_top_height_uniform,
+            cloud_coverage_uniform,
+            cloud_shadow_map_uniform,
         })
     }
 }
@@ -332,6 +398,9 @@ impl ChunkRenderer {
         atmosphere: &WorldAtmosphere,
         translucent: bool,
         cutout: bool,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
     ) {
         let view_projection = camera.view_projection(aspect_ratio).to_cols_array();
         unsafe {
@@ -373,8 +442,32 @@ impl ChunkRenderer {
                 self.water_uvs.as_ptr(),
             );
             gl::Uniform4fv(self.program.lava_frames_uniform, 5, self.lava_uvs.as_ptr());
+
+            // Cloud shadow uniforms.
+            gl::Uniform1f(self.program.cloud_shadow_strength_uniform, 0.7);
+            gl::Uniform3f(
+                self.program.cloud_light_dir_uniform,
+                cloud_light_dir[0],
+                cloud_light_dir[1],
+                cloud_light_dir[2],
+            );
+            gl::Uniform3f(
+                self.program.cloud_light_color_uniform,
+                1.0,
+                1.0,
+                1.0,
+            );
+            gl::Uniform1f(self.program.cloud_base_height_uniform, CLOUD_BASE_HEIGHT);
+            gl::Uniform1f(self.program.cloud_top_height_uniform, CLOUD_TOP_HEIGHT);
+            gl::Uniform1f(self.program.cloud_coverage_uniform, cloud_coverage);
+            gl::Uniform1i(self.program.cloud_shadow_map_uniform, 5); // Texture unit 5.
+
             gl::ActiveTexture(gl::TEXTURE0);
             gl::BindTexture(gl::TEXTURE_2D, atlas.texture_id());
+            gl::ActiveTexture(gl::TEXTURE5);
+            gl::BindTexture(gl::TEXTURE_2D, cloud_shadow_map);
+            gl::ActiveTexture(gl::TEXTURE0);
+
             if translucent {
                 gl::Enable(gl::BLEND);
                 gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA);
@@ -434,9 +527,24 @@ impl ChunkRenderer {
         time: f32,
         atmosphere: &WorldAtmosphere,
     ) {
-        self.render_opaque(camera, aspect_ratio, atlas, time, atmosphere);
-        self.render_cutout(camera, aspect_ratio, atlas, time, atmosphere);
-        self.render_translucent(camera, aspect_ratio, atlas, time, atmosphere);
+        self.render_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, 0.0, [0.0, -1.0, 0.0], 0);
+    }
+
+    /// Render with cloud shadows.
+    pub fn render_with_clouds(
+        &self,
+        camera: &Camera,
+        aspect_ratio: f32,
+        atlas: &TextureAtlas,
+        time: f32,
+        atmosphere: &WorldAtmosphere,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
+    ) {
+        self.render_opaque_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, cloud_coverage, cloud_light_dir, cloud_shadow_map);
+        self.render_cutout_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, cloud_coverage, cloud_light_dir, cloud_shadow_map);
+        self.render_translucent_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, cloud_coverage, cloud_light_dir, cloud_shadow_map);
     }
 
     pub fn render_opaque(
@@ -446,6 +554,20 @@ impl ChunkRenderer {
         atlas: &TextureAtlas,
         time: f32,
         atmosphere: &WorldAtmosphere,
+    ) {
+        self.render_opaque_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, 0.0, [0.0, -1.0, 0.0], 0);
+    }
+
+    pub fn render_opaque_with_clouds(
+        &self,
+        camera: &Camera,
+        aspect_ratio: f32,
+        atlas: &TextureAtlas,
+        time: f32,
+        atmosphere: &WorldAtmosphere,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
     ) {
         self.render_range(
             camera,
@@ -457,6 +579,9 @@ impl ChunkRenderer {
             false,
             time,
             atmosphere,
+            cloud_coverage,
+            cloud_light_dir,
+            cloud_shadow_map,
         );
     }
 
@@ -468,6 +593,20 @@ impl ChunkRenderer {
         time: f32,
         atmosphere: &WorldAtmosphere,
     ) {
+        self.render_cutout_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, 0.0, [0.0, -1.0, 0.0], 0);
+    }
+
+    pub fn render_cutout_with_clouds(
+        &self,
+        camera: &Camera,
+        aspect_ratio: f32,
+        atlas: &TextureAtlas,
+        time: f32,
+        atmosphere: &WorldAtmosphere,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
+    ) {
         self.render_range(
             camera,
             aspect_ratio,
@@ -478,6 +617,9 @@ impl ChunkRenderer {
             true,
             time,
             atmosphere,
+            cloud_coverage,
+            cloud_light_dir,
+            cloud_shadow_map,
         );
     }
 
@@ -489,6 +631,20 @@ impl ChunkRenderer {
         time: f32,
         atmosphere: &WorldAtmosphere,
     ) {
+        self.render_translucent_with_clouds(camera, aspect_ratio, atlas, time, atmosphere, 0.0, [0.0, -1.0, 0.0], 0);
+    }
+
+    pub fn render_translucent_with_clouds(
+        &self,
+        camera: &Camera,
+        aspect_ratio: f32,
+        atlas: &TextureAtlas,
+        time: f32,
+        atmosphere: &WorldAtmosphere,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
+    ) {
         self.render_range(
             camera,
             aspect_ratio,
@@ -499,6 +655,9 @@ impl ChunkRenderer {
             false,
             time,
             atmosphere,
+            cloud_coverage,
+            cloud_light_dir,
+            cloud_shadow_map,
         );
     }
 
@@ -513,6 +672,9 @@ impl ChunkRenderer {
         cutout: bool,
         time: f32,
         atmosphere: &WorldAtmosphere,
+        cloud_coverage: f32,
+        cloud_light_dir: [f32; 3],
+        cloud_shadow_map: u32,
     ) {
         if count == 0 {
             return;
@@ -525,6 +687,9 @@ impl ChunkRenderer {
             atmosphere,
             translucent,
             cutout,
+            cloud_coverage,
+            cloud_light_dir,
+            cloud_shadow_map,
         );
         self.draw_range(first, count);
         self.end_render_pass(translucent);

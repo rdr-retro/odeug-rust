@@ -27,12 +27,14 @@ La aplicación guarda en una carpeta `worlds` bajo la ruta de datos de usuario d
 ## Metadatos de partida
 
 Junto a cada `<mundo>.odeug` se escribe `<mundo>.world.json`. Conserva el nombre
-visible, la semilla resuelta, el tipo de mundo (`FLAT` u `ODEUG_PROCEDURAL`), el
+visible, la semilla resuelta, el tipo de mundo (`FLAT` u `NO_BOXEL`), el
 `generator_id`, la ruta relativa de la configuración procedural embebida y el
-spawn sugerido. Los mundos procedurales guardan además una copia de la
+spawn sugerido. `FLAT` usa una superficie de césped constante sin relieve
+procedural; `NO_BOXEL` es el mundo normal con colinas y montañas generadas a
+partir de la semilla. Los mundos normales guardan además una copia de la
 configuración Legacy en `<mundo>.procedural.json`; si falta, la carga recurre a
 la plantilla global y después a los valores por defecto. Un guardado sin sidecar
-se interpreta como mundo plano heredado con spawn `(8.5, 6.0, 8.5)`.
+se interpreta como mundo normal heredado con spawn `(8.5, 6.0, 8.5)`.
 
 El formato todavía no guarda posición/estado del jugador, tiempo ni la
 configuración completa del generador dentro del archivo binario. No debe usarse

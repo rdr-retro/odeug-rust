@@ -1,4 +1,4 @@
-﻿use std::fs;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use glam::Vec3;
@@ -6,7 +6,7 @@ use glam::Vec3;
 use glfw::{Key, MouseButton};
 use odeug_rust::{
     camera::Camera,
-    client_settings::{ClientSettings, GuiScaleMode, MAX_FOV_DEGREES, MIN_FOV_DEGREES},
+    client_settings::{ClientSettings, CloudQuality, GuiScaleMode, MAX_FOV_DEGREES, MIN_FOV_DEGREES},
     controls::{Controls, InputConfig},
     engine::Engine,
     generation_config::{SpawnPoint, WorldType, resolve_world_seed},
@@ -21,10 +21,10 @@ use odeug_rust::{
         atmosphere::AtmosphereManager,
         block::{BlockId},
         browser::{remove_world_files, scan_worlds},
-        celestial::sky_backdrop_vertices_into,
+        cloud_renderer::CloudRenderer,
         metadata::WorldMetadata,
         landmass::LandmassTerrain,
-        sky_renderer::{CelestialRenderer, CloudRenderer, SkyRenderer},
+        sky_renderer::{CelestialRenderer, SkyRenderer},
         texture_atlas::TextureAtlas,
         voxel_world::VoxelWorld,
     },
@@ -68,19 +68,19 @@ fn worlds_directory() -> PathBuf {
 fn save_client_settings(
     path: &Path,
     fov_degrees: f32,
-    show_clouds: bool,
-    use_3d_clouds: bool,
+    cloud_quality: CloudQuality,
     gui_scale: GuiScaleMode,
     music_volume: f32,
     sfx_volume: f32,
+    render_distance: i32,
 ) {
     if let Err(error) = (ClientSettings {
         fov_degrees,
-        show_clouds,
-        use_3d_clouds,
+        cloud_quality,
         gui_scale,
         music_volume,
         sfx_volume,
+        render_distance,
     })
     .save(path)
     {
@@ -100,7 +100,7 @@ fn save_input_config(path: &Path, controls: &Controls) {
     }
 }
 
-/// Guarda el terreno esculpido si hay un mundo NoBoxel cargado.
+/// Guarda el terreno esculpido si hay un mundo cargado.
 fn save_terrain_if_needed(
     landmass_terrain: &Option<LandmassTerrain>,
     world_path: &Path,
@@ -474,7 +474,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let atlas = TextureAtlas::load()?;
     let sky_renderer = SkyRenderer::new()?;
     let celestial_renderer = CelestialRenderer::new()?;
-    let mut cloud_renderer = CloudRenderer::new()?;
+    let mut cloud_renderer = CloudRenderer::new(sky_renderer.resources(), client_settings.cloud_quality)?;
     let mut input = odeug_rust::input::InputState::default();
     let mut player = Player::default();
     player.set_mouse_sensitivity(controls.mouse_sensitivity());
@@ -489,6 +489,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut options_return = UiScreen::MainMenu;
     let mut world_name = String::new();
     let mut world_seed = String::new();
+    let mut world_type = WorldType::NoBoxel;
     let mut world_field = Some(0_usize);
     let mut world_entries = scan_worlds(&worlds_directory());
     let mut selected_world_index = (!world_entries.is_empty()).then_some(0_usize);
@@ -519,19 +520,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut last_carve_time = f64::NEG_INFINITY;
     let mut fov_degrees = client_settings.fov_degrees;
     let mut time_system = odeug_rust::time::TimeSystem::new(0);
-    let mut show_clouds = client_settings.show_clouds;
-    let use_3d_clouds = client_settings.use_3d_clouds;
+    let mut cloud_quality = client_settings.cloud_quality;
     let mut gui_scale_mode = client_settings.gui_scale;
+    let mut render_distance = client_settings.render_distance.clamp(
+        odeug_rust::client_settings::MIN_RENDER_DISTANCE,
+        odeug_rust::client_settings::MAX_RENDER_DISTANCE,
+    );
     let mut input_page: usize = 0;
     let atmosphere_manager = AtmosphereManager::new();
     engine.set_cursor_captured(false);
 
     let mut _world_path = PathBuf::new();
-    let mut _world_metadata = WorldMetadata::legacy_flat(&worlds_directory().join("demo.odeug"));
+    let mut _world_metadata =
+        WorldMetadata::legacy_default(&worlds_directory().join("demo.odeug"));
     let mut game_scene_loaded = false;
     let mut previous_frame_time = engine.time_seconds();
     let mut last_fps_title_update = previous_frame_time;
-    let mut sky_vertices = Vec::new();
+
 
     // Vista inclinada (F2): camara fija arriba con angulo de 45 grados, sin
     // controles del jugador; arrastrar con el raton mueve la camara por el plano.
@@ -814,52 +819,53 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 })
             {
-                match WorldMetadata::load_or_legacy(&path) {
-                    metadata => {
-                        _world_metadata = metadata;
-                        _world_path = path.clone();
-                        match _world_metadata.world_type {
-                            WorldType::NoBoxel => {
-                                match LandmassTerrain::new() {
-                                    Ok(plane) => landmass_terrain = Some(plane),
-                                    Err(error) => {
-                                        eprintln!("No se pudo crear el plano NoBoxel: {error}");
-                                    }
-                                }
-                                let spawn = _world_metadata.spawn;
-                                if let Some(plane) = landmass_terrain.as_mut() {
-                                    // Cargar primero el terreno guardado para
-                                    // marcar los chunks como refinados antes de
-                                    // generar la malla. Si no hay terreno
-                                    // guardado (o el archivo esta vacio),
-                                    // generar relieve procedural centrado en el
-                                    // punto de spawn.
-                                    let terrain_path = path.with_extension("terrain.json");
-                                    let needs_procedural = !terrain_path.exists()
-                                        || match fs::read_to_string(&terrain_path) {
-                                            Ok(text) => text.trim().is_empty()
-                                                || text.trim() == "[]",
-                                            Err(_) => true,
-                                        };
-                                    if needs_procedural {
-                                        let _ = fs::remove_file(&terrain_path);
-                                        plane.generate_procedural(_world_metadata.seed, 8.0, spawn.x, spawn.z);
-                                    } else if let Err(error) = plane.load_terrain(&terrain_path) {
-                                        eprintln!("No se pudo cargar el terreno: {error}");
-                                    }
-                                    plane.update_streaming(Vec3::new(spawn.x, spawn.y, spawn.z));
-                                }
-                                player.set_position(Vec3::new(spawn.x, spawn.y, spawn.z));
-                                controls.cancel_capture();
-                                time_system.set_paused(false);
-                                screen = UiScreen::Playing;
-                                engine.set_cursor_captured(true);
-                                cursor_captured = true;
-                                game_scene_loaded = true;
-                            }
-                        }
+                let metadata = WorldMetadata::load_or_legacy(&path);
+                _world_metadata = metadata;
+                _world_path = path.clone();
+                match LandmassTerrain::new() {
+                    Ok(plane) => landmass_terrain = Some(plane),
+                    Err(error) => {
+                        eprintln!("No se pudo crear el terreno: {error}");
                     }
                 }
+                let spawn = _world_metadata.spawn;
+                if let Some(plane) = landmass_terrain.as_mut() {
+                    let flat = _world_metadata.world_type == WorldType::Flat;
+                    plane.set_flat(flat);
+                    plane.set_world_seed(_world_metadata.seed);
+                    // Cargar primero el terreno guardado para marcar los chunks
+                    // como refinados antes de generar la malla. Si no hay
+                    // terreno guardado (o el archivo esta vacio), los mundos
+                    // normales generan relieve procedural; los planos quedan
+                    // como una superficie de cesped sin relieve.
+                    let terrain_path = path.with_extension("terrain.json");
+                    let has_saved_terrain = match fs::read_to_string(&terrain_path) {
+                        Ok(text) => !text.trim().is_empty() && text.trim() != "[]",
+                        Err(_) => false,
+                    };
+                    if has_saved_terrain {
+                        if let Err(error) = plane.load_terrain(&terrain_path) {
+                            eprintln!("No se pudo cargar el terreno: {error}");
+                        }
+                    } else if !flat {
+                        let _ = fs::remove_file(&terrain_path);
+                        plane.generate_procedural(
+                            _world_metadata.seed,
+                            8.0,
+                            spawn.x,
+                            spawn.z,
+                        );
+                    }
+                    plane.set_render_distance(render_distance);
+                    plane.update_streaming(Vec3::new(spawn.x, spawn.y, spawn.z));
+                }
+                player.set_position(Vec3::new(spawn.x, spawn.y, spawn.z));
+                controls.cancel_capture();
+                time_system.set_paused(false);
+                screen = UiScreen::Playing;
+                engine.set_cursor_captured(true);
+                cursor_captured = true;
+                game_scene_loaded = true;
             } else {
                 screen = UiScreen::WorldSelect;
             }
@@ -875,7 +881,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             UiScreen::Multiplayer => 5,
             UiScreen::CreateWorld => 5,
             UiScreen::Options => 3,
-            UiScreen::VideoOptions => 4,
+            UiScreen::VideoOptions => 5,
             UiScreen::InputOptions => input_row_count + 2,
             UiScreen::Playing => 0,
             UiScreen::BlockMenu => 0,
@@ -987,11 +993,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             save_client_settings(
                                 &settings_path,
                                 fov_degrees,
-                                show_clouds,
-                                use_3d_clouds,
+                                cloud_quality,
                                 gui_scale_mode,
                                 music_volume,
                                 sfx_volume,
+                                render_distance,
                             );
                             pause_close_started = Some(now);
                             pause_close_target = UiScreen::MainMenu;
@@ -1008,11 +1014,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             save_client_settings(
                                 &settings_path,
                                 fov_degrees,
-                                show_clouds,
-                                use_3d_clouds,
+                                cloud_quality,
                                 gui_scale_mode,
                                 music_volume,
                                 sfx_volume,
+                                render_distance,
                             );
                         }
                         1 => {
@@ -1020,11 +1026,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             save_client_settings(
                                 &settings_path,
                                 fov_degrees,
-                                show_clouds,
-                                use_3d_clouds,
+                                cloud_quality,
                                 gui_scale_mode,
                                 music_volume,
                                 sfx_volume,
+                                render_distance,
                             );
                         }
                         2 => screen = options_return,
@@ -1043,18 +1049,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             engine.set_window_size(width, height);
                         }
                         2 => {
-                            show_clouds = !show_clouds;
+                            cloud_quality = cloud_quality.next();
+                            cloud_renderer = CloudRenderer::new(sky_renderer.resources(), cloud_quality)?;
                             save_client_settings(
                                 &settings_path,
                                 fov_degrees,
-                                show_clouds,
-                                use_3d_clouds,
+                                cloud_quality,
                                 gui_scale_mode,
                                 music_volume,
                                 sfx_volume,
+                                render_distance,
                             );
                         }
-                        3 => screen = UiScreen::Options,
+                        3 => {
+                            use odeug_rust::client_settings::{
+                                MAX_RENDER_DISTANCE, MIN_RENDER_DISTANCE,
+                            };
+                            if cursor_fb.0 >= fb_w as f64 * 0.5 {
+                                render_distance = (render_distance + 1).min(MAX_RENDER_DISTANCE);
+                            } else {
+                                render_distance = (render_distance - 1).max(MIN_RENDER_DISTANCE);
+                            }
+                            save_client_settings(
+                                &settings_path,
+                                fov_degrees,
+                                cloud_quality,
+                                gui_scale_mode,
+                                music_volume,
+                                sfx_volume,
+                                render_distance,
+                            );
+                        }
+                        4 => screen = UiScreen::Options,
                         _ => {}
                     },
                     UiScreen::InputOptions => {
@@ -1145,15 +1171,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 .as_nanos() as i64;
                             let seed = resolve_world_seed(&world_seed, random_seed);
 
-                            // El plano se construye en la pantalla Loading, que
-                            // lee este sidecar reciÃ©n guardado.
+                            // El terreno se construye en la pantalla Loading,
+                            // que lee este sidecar recién guardado.
                             landmass_terrain = None;
                             let spawn = SpawnPoint::new(8.5, 1.0, 8.5);
                             let metadata = WorldMetadata::new(
                                 name,
                                 seed,
-                                WorldType::NoBoxel,
-                                "no_boxel",
+                                world_type,
+                                world_type.default_generator_id(),
                                 String::new(),
                                 spawn,
                             );
@@ -1167,7 +1193,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 .map_err(|e| eprintln!("No se pudo crear el mundo: {e}"))
                                 .ok();
                             // Borrar cualquier terreno guardado anterior para
-                            // que el mundo nuevo empiece completamente plano.
+                            // que el mundo nuevo se genere desde cero.
                             let terrain_path = world_path.with_extension("terrain.json");
                             let _ = std::fs::remove_file(&terrain_path);
                             if let Err(e) = metadata.save(&world_path) {
@@ -1185,6 +1211,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         1 => screen = UiScreen::WorldSelect,
                         2 => world_field = Some(0),
                         3 => world_field = Some(1),
+                        4 => world_type = world_type.next(),
                         _ => {}
                     },
                     _ => {}
@@ -1219,7 +1246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if std::env::var_os("ODEUG_DEBUG_UI").is_some() {
                 eprintln!("SCREEN_CHANGE from={screen_at_frame_start:?} to={screen:?}");
             }
-            // Guardar el terreno esculpido al salir del mundo NoBoxel.
+            // Guardar el terreno esculpido al salir del mundo.
             if screen_at_frame_start == UiScreen::Playing {
                 save_terrain_if_needed(&landmass_terrain, &_world_path);
             }
@@ -1285,18 +1312,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             1.0,
         ]);
 
-        let inv_view_proj = player_camera.inverse_view_projection(aspect);
         let eye_pos: [f32; 3] = player_camera.position().into();
-        sky_backdrop_vertices_into(
-            inv_view_proj,
-            eye_pos,
-            &time_system,
-            &atmosphere_manager,
-            32,
-            32,
-            &mut sky_vertices,
-        );
-        sky_renderer.render(&sky_vertices);
+        sky_renderer.render(&player_camera, aspect, &time_system);
         celestial_renderer.render(
             &time_system,
             &player_camera,
@@ -1309,6 +1326,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(plane) = landmass_terrain.as_mut() {
             // El terreno es infinito: los chunks se generan y liberan alrededor
             // del jugador antes de dibujar.
+            plane.set_render_distance(render_distance);
             plane.update_streaming(player.position());
 
             let view_proj = player_camera.view_projection(aspect);
@@ -1343,16 +1361,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 plane.render_cursor(&view_proj);
 
-                // Ajusta al jugador a la altura del terreno bajo sus pies,
-                // incluyendo colinas y hundimientos esculpidos.
+                // Ajusta al jugador a la altura de soporte del terrain bajo sus
+                // pies. Solo desciende a una cueva si ya está por debajo de la
+                // superficie, evitando hundirse al caminar sobre una excavación.
                 let p = player.position();
-                player.snap_to_plane(plane.height_at(p.x as f32, p.z as f32));
+                player.snap_to_plane(plane.ground_height_at(p.x as f32, p.y as f32, p.z as f32));
             } else {
                 plane.set_cursor(None);
             }
         }
 
-        if show_clouds {
+        if cloud_quality.is_enabled() {
             cloud_renderer.render(
                 &player_camera,
                 aspect,
@@ -1385,7 +1404,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 resolution,
                 sensitivity: player.mouse_sensitivity(),
                 fov_degrees,
-                show_clouds,
+                cloud_quality,
                 gui_scale: gui_scale_mode.to_scale_value(),
                 input_page,
                 input_page_count: INPUT_PAGE_COUNT,
@@ -1394,11 +1413,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 input_device: controls.active_device.label(),
                 input_capturing: controls.capture.map(|a| a.label()),
                 top_down_mode,
+                render_distance,
             },
             menu_focus,
             options_return == UiScreen::PauseMenu,
             &world_name,
             &world_seed,
+            world_type,
             world_field,
             &world_rows,
             selected_world_index,
@@ -1418,11 +1439,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         save_client_settings(
             &settings_path,
             fov_degrees,
-            show_clouds,
-            use_3d_clouds,
+            cloud_quality,
             gui_scale_mode,
             music_volume,
             sfx_volume,
+            render_distance,
         );
     }
     // Guardar el terreno esculpido al cerrar el juego si hay un mundo cargado.

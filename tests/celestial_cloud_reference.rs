@@ -156,19 +156,20 @@ fn celestial_quad_matches_java_bit_exactly() {
 fn cloud_state_advances_with_time_and_rain() {
     let mut state = CloudState::new();
     assert_eq!(state.time(), 0.0);
-    assert_eq!(state.coverage(), 0.5);
+    // Cobertura base para un cielo de cúmulos dispersos.
+    assert_eq!(state.coverage(), 0.40);
 
     state.update(0.5, 0.0);
     let expected_time = 0.5 * CLOUD_DRIFT_SPEED;
     assert!((state.time() - expected_time).abs() <= f32::EPSILON);
-    // objetivo 0.4; coverage += (0.4 - 0.5) * 0.5 * 0.5 = 0.475
-    assert!((state.coverage() - 0.475).abs() <= 1e-6);
+    // objetivo 0.40; la cobertura ya está convergida.
+    assert!((state.coverage() - 0.40).abs() <= 1e-6);
 
     state.update(1.0, 1.0);
     let expected_time = 1.5 * CLOUD_DRIFT_SPEED;
     assert!((state.time() - expected_time).abs() <= f32::EPSILON);
-    // objetivo 1.0; coverage += (1.0 - 0.475) * 1.0 * 0.5 = 0.7375
-    assert!((state.coverage() - 0.7375).abs() <= 1e-6);
+    // objetivo 1.0; coverage += (1.0 - 0.40) * 1.0 * 0.5 = 0.70
+    assert!((state.coverage() - 0.70).abs() <= 1e-6);
 }
 
 #[test]

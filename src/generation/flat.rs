@@ -93,6 +93,7 @@ mod tests {
 
     #[test]
     fn world_type_cycles_and_spawn_matches() {
-        assert_eq!(WorldType::NoBoxel, WorldType::NoBoxel.next());
+        assert_eq!(WorldType::Flat, WorldType::NoBoxel.next());
+        assert_eq!(WorldType::NoBoxel, WorldType::Flat.next());
     }
 }

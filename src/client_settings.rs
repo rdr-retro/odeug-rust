@@ -21,6 +21,63 @@ pub const MAX_FOV_DEGREES: f32 = 110.0;
 pub const DEFAULT_MUSIC_VOLUME: f32 = 0.5;
 /// Volumen de efectos por defecto, igual que `Odeug.sfxVolume` de Java.
 pub const DEFAULT_SFX_VOLUME: f32 = 1.0;
+/// Distancia de renderizado por defecto en chunks.
+pub const DEFAULT_RENDER_DISTANCE: i32 = 8;
+/// Distancia de renderizado minima en chunks.
+pub const MIN_RENDER_DISTANCE: i32 = 2;
+/// Distancia de renderizado maxima en chunks.
+pub const MAX_RENDER_DISTANCE: i32 = 16;
+
+/// Calidad de las nubes volumétricas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum CloudQuality {
+    /// Nubes desactivadas.
+    Off = 0,
+    /// Nubes de bajo coste (menos pasos, sin efectos extra).
+    Low = 1,
+    /// Nubes completas con todos los efectos.
+    #[default]
+    High = 2,
+}
+
+impl CloudQuality {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "OFF",
+            Self::Low => "LOW",
+            Self::High => "HIGH",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::Low,
+            Self::Low => Self::High,
+            Self::High => Self::Off,
+        }
+    }
+
+    pub fn from_u8(value: u8) -> Self {
+        match value {
+            0 => Self::Off,
+            1 => Self::Low,
+            _ => Self::High,
+        }
+    }
+
+    pub fn is_enabled(self) -> bool {
+        self != Self::Off
+    }
+
+    pub fn is_low(self) -> bool {
+        self == Self::Low
+    }
+}
+
+/// Etiqueta en inglés del valor de distancia de renderizado.
+pub fn render_distance_label(value: i32) -> String {
+    format!("{value} chunks")
+}
 
 /// Modos de escala de interfaz, equivalentes a los de Minecraft (sin Auto).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,27 +146,27 @@ impl GuiScaleMode {
 pub struct ClientSettings {
     /// FOV base; `Odeug.fovDegrees`.
     pub fov_degrees: f32,
-    /// Visibilidad global de las nubes; `Odeug.showClouds`.
-    pub show_clouds: bool,
-    /// Nubes volumétricas; `Odeug.use3DClouds`.
-    pub use_3d_clouds: bool,
+    /// Calidad de nubes volumétricas; reemplaza `showClouds` y `use3DClouds`.
+    pub cloud_quality: CloudQuality,
     /// Escala de la interfaz; 1=Pequeño, 2=Normal, 3=Grande, 4=Muy grande.
     pub gui_scale: GuiScaleMode,
     /// Volumen de música persistente (`musicVolume` en Java).
     pub music_volume: f32,
     /// Volumen de efectos persistente (`sfxVolume` en Java).
     pub sfx_volume: f32,
+    /// Distancia de renderizado en chunks, guardada como `renderDistance`.
+    pub render_distance: i32,
 }
 
 impl Default for ClientSettings {
     fn default() -> Self {
         Self {
             fov_degrees: DEFAULT_FOV_DEGREES,
-            show_clouds: true,
-            use_3d_clouds: true,
+            cloud_quality: CloudQuality::default(),
             gui_scale: GuiScaleMode::default(),
             music_volume: DEFAULT_MUSIC_VOLUME,
             sfx_volume: DEFAULT_SFX_VOLUME,
+            render_distance: DEFAULT_RENDER_DISTANCE,
         }
     }
 }
@@ -147,11 +204,25 @@ impl ClientSettings {
         if let Some(value) = properties.get("fovDegrees") {
             settings.fov_degrees = parse_float_setting(value, settings.fov_degrees);
         }
-        if let Some(value) = properties.get("showClouds") {
-            settings.show_clouds = value.eq_ignore_ascii_case("true");
-        }
-        if let Some(value) = properties.get("use3DClouds") {
-            settings.use_3d_clouds = value.eq_ignore_ascii_case("true");
+        if let Some(value) = properties.get("cloudQuality") {
+            if let Ok(q) = value.trim().parse::<u8>() {
+                settings.cloud_quality = CloudQuality::from_u8(q);
+            }
+        } else if let Some(value) = properties.get("showClouds") {
+            // Compatibilidad con ajustes antiguos: showClouds=false -> Off
+            // Si showClouds=true, usamos use3DClouds para distinguir Low/High
+            let show = value.eq_ignore_ascii_case("true");
+            if !show {
+                settings.cloud_quality = CloudQuality::Off;
+            } else if let Some(use_3d) = properties.get("use3DClouds") {
+                settings.cloud_quality = if use_3d.eq_ignore_ascii_case("true") {
+                    CloudQuality::High
+                } else {
+                    CloudQuality::Low
+                };
+            } else {
+                settings.cloud_quality = CloudQuality::High;
+            }
         }
         if let Some(value) = properties.get("guiScale") {
             if let Ok(scale_value) = value.trim().parse::<i32>() {
@@ -165,6 +236,14 @@ impl ClientSettings {
         if let Some(value) = properties.get("sfxVolume") {
             settings.sfx_volume = parse_float_setting(value, settings.sfx_volume).clamp(0.0, 1.0);
         }
+        if let Some(value) = properties.get("renderDistance") {
+            settings.render_distance = parse_int_setting(
+                value,
+                settings.render_distance,
+                MIN_RENDER_DISTANCE,
+                MAX_RENDER_DISTANCE,
+            );
+        }
 
         settings
     }
@@ -172,13 +251,13 @@ impl ClientSettings {
     /// Serializa las claves compartidas con el formato de `Properties.store`.
     pub fn to_properties(self) -> String {
         format!(
-            "#odeug client settings\nfovDegrees={}\nshowClouds={}\nuse3DClouds={}\nguiScale={}\nmusicVolume={}\nsfxVolume={}\n",
+            "#odeug client settings\nfovDegrees={}\ncloudQuality={}\nguiScale={}\nmusicVolume={}\nsfxVolume={}\nrenderDistance={}\n",
             format_java_float(self.fov_degrees),
-            self.show_clouds,
-            self.use_3d_clouds,
+            self.cloud_quality as u8,
             self.gui_scale.to_scale_value(),
             format_java_float(self.music_volume),
             format_java_float(self.sfx_volume),
+            self.render_distance,
         )
     }
 
@@ -194,8 +273,7 @@ impl ClientSettings {
             Err(error) => return Err(error),
         };
         properties.insert("fovDegrees".to_owned(), format_java_float(self.fov_degrees));
-        properties.insert("showClouds".to_owned(), self.show_clouds.to_string());
-        properties.insert("use3DClouds".to_owned(), self.use_3d_clouds.to_string());
+        properties.insert("cloudQuality".to_owned(), (self.cloud_quality as u8).to_string());
         properties.insert(
             "guiScale".to_owned(),
             self.gui_scale.to_scale_value().to_string(),
@@ -208,11 +286,22 @@ impl ClientSettings {
             "sfxVolume".to_owned(),
             format_java_float(self.sfx_volume.clamp(0.0, 1.0)),
         );
+        properties.insert(
+            "renderDistance".to_owned(),
+            self.render_distance
+                .clamp(MIN_RENDER_DISTANCE, MAX_RENDER_DISTANCE)
+                .to_string(),
+        );
 
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(path, serialize_properties(&properties))
+        let tmp = path.with_extension("properties.tmp");
+        fs::write(&tmp, serialize_properties(&properties))?;
+        if path.exists() {
+            let _ = fs::remove_file(path);
+        }
+        fs::rename(&tmp, path)
     }
 }
 
@@ -222,6 +311,18 @@ fn parse_float_setting(value: &str, fallback: f32) -> f32 {
         return fallback;
     }
     parse_java_float(trimmed).unwrap_or(fallback)
+}
+
+/// Interpreta un entero con limites y conserva `fallback` si falta o es invalido.
+fn parse_int_setting(value: &str, fallback: i32, min: i32, max: i32) -> i32 {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return fallback;
+    }
+    trimmed
+        .parse::<i32>()
+        .map(|v| v.clamp(min, max))
+        .unwrap_or(fallback)
 }
 
 /// Formatea un `f32` con los nombres que espera `Float.parseFloat` al releerlo:
@@ -532,7 +633,7 @@ mod tests {
     fn defaults_match_java() {
         let settings = ClientSettings::default();
         assert_eq!(settings.fov_degrees, 75.0);
-        assert!(settings.show_clouds);
+        assert_eq!(settings.cloud_quality, CloudQuality::High);
         assert_eq!(settings.gui_scale, GuiScaleMode::Normal);
         assert_eq!(settings.music_volume, DEFAULT_MUSIC_VOLUME);
         assert_eq!(settings.sfx_volume, DEFAULT_SFX_VOLUME);
@@ -543,20 +644,20 @@ mod tests {
         let contents = "\
             #odeug client settings\n\
             fovDegrees=92.5\n\
-            showClouds=false\n\
+            cloudQuality=0\n\
             guiScale=2\n";
         let settings = ClientSettings::parse(contents);
         assert_eq!(settings.fov_degrees, 92.5);
-        assert!(!settings.show_clouds);
+        assert_eq!(settings.cloud_quality, CloudQuality::Off);
         assert_eq!(settings.gui_scale, GuiScaleMode::Normal);
     }
 
     #[test]
     fn invalid_values_fall_back_like_java() {
-        let contents = "fovDegrees=not-a-number\nshowClouds=yes\nguiScale=invalid\n";
+        let contents = "fovDegrees=not-a-number\ncloudQuality=invalid\nguiScale=invalid\n";
         let settings = ClientSettings::parse(contents);
         assert_eq!(settings.fov_degrees, DEFAULT_FOV_DEGREES);
-        assert!(!settings.show_clouds);
+        assert_eq!(settings.cloud_quality, CloudQuality::High); // default
         assert_eq!(settings.gui_scale, GuiScaleMode::Normal);
     }
 
@@ -564,7 +665,7 @@ mod tests {
     fn missing_settings_keep_defaults() {
         let settings = ClientSettings::parse("fovDegrees=80\n");
         assert_eq!(settings.fov_degrees, 80.0);
-        assert!(settings.show_clouds);
+        assert_eq!(settings.cloud_quality, CloudQuality::High);
         assert_eq!(settings.gui_scale, GuiScaleMode::Normal);
     }
 
@@ -572,11 +673,11 @@ mod tests {
     fn round_trips_through_properties() {
         let settings = ClientSettings {
             fov_degrees: 88.0,
-            show_clouds: false,
-            use_3d_clouds: true,
+            cloud_quality: CloudQuality::Low,
             gui_scale: GuiScaleMode::Large,
             music_volume: 0.72,
             sfx_volume: 0.38,
+            render_distance: 12,
         };
         assert_eq!(ClientSettings::parse(&settings.to_properties()), settings);
     }
@@ -590,11 +691,11 @@ mod tests {
         ] {
             let settings = ClientSettings {
                 fov_degrees,
-                show_clouds: true,
-                use_3d_clouds: true,
+                cloud_quality: CloudQuality::High,
                 gui_scale: GuiScaleMode::Normal,
                 music_volume: DEFAULT_MUSIC_VOLUME,
                 sfx_volume: DEFAULT_SFX_VOLUME,
+                render_distance: DEFAULT_RENDER_DISTANCE,
             };
             assert!(
                 settings
@@ -624,11 +725,11 @@ mod tests {
 
         ClientSettings {
             fov_degrees: 92.0,
-            show_clouds: true,
-            use_3d_clouds: true,
+            cloud_quality: CloudQuality::High,
             gui_scale: GuiScaleMode::Normal,
             music_volume: DEFAULT_MUSIC_VOLUME,
             sfx_volume: DEFAULT_SFX_VOLUME,
+            render_distance: DEFAULT_RENDER_DISTANCE,
         }
         .save(&path)
         .expect("guardar ajustes");
@@ -637,12 +738,12 @@ mod tests {
         assert!(contents.contains("masterVolume=0.35"));
         assert!(contents.contains("showFog=true"));
         assert!(contents.contains("fovDegrees=92"));
-        assert!(contents.contains("showClouds=true"));
+        assert!(contents.contains("cloudQuality=2"));
         assert!(contents.contains("guiScale=2"));
 
         let settings = ClientSettings::parse(&contents);
         assert_eq!(settings.fov_degrees, 92.0);
-        assert!(settings.show_clouds);
+        assert_eq!(settings.cloud_quality, CloudQuality::High);
         assert_eq!(settings.gui_scale, GuiScaleMode::Normal);
 
         fs::remove_dir_all(&directory).ok();

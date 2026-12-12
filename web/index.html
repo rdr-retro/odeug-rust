@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Odeug — A place that feels familiar</title>
+
+    <meta name="description" content="Discover Odeug, a world of blocks full of possibilities.">
+
+    <style>
+        @font-face {
+            font-family: "Storopia";
+            src: url("Storopia.ttf") format("truetype");
+            font-display: swap;
+        }
+
+        :root {
+            --green: #6da83d;
+            --green-dark: #385e25;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #222 url("assets/dirt.png") repeat;
+            background-size: 96px 96px;
+            image-rendering: pixelated;
+            color: white;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* CABECERA */
+
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            width: 100%;
+            min-height: 76px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 12px 6%;
+
+            background: rgba(15, 20, 15, 0.85);
+            backdrop-filter: blur(8px);
+
+            border-bottom: 3px solid rgba(0,0,0,.25);
+        }
+
+        .logo {
+            height: 48px;
+            image-rendering: pixelated;
+        }
+
+        .links {
+            margin-left: auto;
+
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .links a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 15px;
+            transition: color .2s;
+        }
+
+        .links a:hover {
+            color: #a9df75;
+        }
+
+        .links .discord,
+        .links .download {
+            background: var(--green);
+            padding: 12px 18px;
+            border-bottom: 4px solid var(--green-dark);
+        }
+
+        .links .discord:hover,
+        .links .download:hover {
+            color: white;
+            background: #82bf4b;
+        }
+
+        /* BOTÓN DE IDIOMA */
+
+        .lang-switch {
+            background: rgba(20,20,20,.75);
+            border: 2px solid rgba(255,255,255,.3);
+            color: white;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background .2s, transform .2s;
+        }
+
+        .lang-switch:hover {
+            background: var(--green-dark);
+            transform: scale(1.05);
+        }
+
+        /* PORTADA */
+
+        .hero {
+            min-height: 100vh;
+
+            padding: 130px 20px 70px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            text-align: center;
+
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,.12),
+                rgba(0,0,0,.65)
+            );
+        }
+
+        /* TEXTO BITMAP */
+
+        .bitmap-text {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+
+            max-width: 100%;
+            margin-bottom: 24px;
+        }
+
+        .bitmap-char {
+            display: inline-block;
+
+            background-image: url("assets/font.png");
+            background-repeat: no-repeat;
+            image-rendering: pixelated;
+            background-size: 384px 144px;
+
+            flex-shrink: 0;
+        }
+
+        .bitmap-space {
+            width: 12px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .creators {
+            font-size: 30px;
+            color: #a9df75;
+            margin-bottom: 14px;
+            text-shadow: 2px 2px 4px black;
+        }
+
+        .creators .storopia {
+            font-family: "Storopia", Arial, sans-serif;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #eee;
+            margin-bottom: 38px;
+            text-shadow: 2px 2px 4px black;
+        }
+
+        /* GALERÍA DE IMÁGENES */
+
+        .shot {
+            width: min(1000px, 94vw);
+
+            position: relative;
+
+            background: transparent;
+            border: none;
+            outline: none;
+            box-shadow: none;
+
+            overflow: hidden;
+        }
+
+        .shot img {
+            display: block;
+
+            width: 100%;
+            height: auto;
+
+            object-fit: contain;
+            background: transparent;
+
+            border: none;
+            outline: none;
+            box-shadow: none;
+
+            opacity: 1;
+            transition: opacity 450ms ease;
+        }
+
+        .shot img.changing {
+            opacity: 0;
+        }
+
+        /* CONTROLES DE GALERÍA */
+
+        .shot-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 24px;
+        }
+
+        .shot-controls button {
+            background: rgba(20,20,20,.75);
+            border: 2px solid rgba(255,255,255,.3);
+
+            color: white;
+            padding: 10px 18px;
+
+            cursor: pointer;
+            font-weight: bold;
+
+            transition: background .2s, transform .2s;
+        }
+
+        .shot-controls button:hover {
+            background: var(--green-dark);
+            transform: scale(1.05);
+        }
+
+        #counter {
+            font-size: 13px;
+            color: white;
+            min-width: 45px;
+        }
+
+        /* BOTÓN PRINCIPAL */
+
+        .primary-button {
+            display: inline-block;
+
+            margin-top: 30px;
+            padding: 16px 35px;
+
+            color: white;
+            background: var(--green);
+
+            border-bottom: 5px solid var(--green-dark);
+
+            text-decoration: none;
+            font-weight: bold;
+
+            transition: transform .2s, background .2s;
+        }
+
+        .primary-button:hover {
+            background: #82bf4b;
+            transform: translateY(-3px);
+        }
+
+        /* SECCIONES */
+
+        .section {
+            padding: 100px 8%;
+            text-align: center;
+
+            background: rgba(20,25,20,.94);
+        }
+
+        .section h2 {
+            font-size: clamp(26px, 4vw, 42px);
+            margin-bottom: 22px;
+        }
+
+        .section p {
+            color: #ccc;
+            max-width: 700px;
+            margin: auto;
+            line-height: 1.8;
+            font-size: 17px;
+            white-space: pre-line;
+        }
+
+        /* HECHO EN RUST */
+
+        .tech {
+            background: rgba(15,22,15,.94);
+        }
+
+        .features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 22px;
+
+            max-width: 1100px;
+            margin: 45px auto 0;
+        }
+
+        .feature {
+            flex: 1 1 230px;
+            max-width: 330px;
+
+            padding: 28px 24px;
+
+            background: rgba(0,0,0,.28);
+            border: 2px solid rgba(255,255,255,.12);
+
+            text-align: left;
+        }
+
+        .feature h3 {
+            color: #a9df75;
+            font-size: 19px;
+            margin-bottom: 10px;
+        }
+
+        .feature p {
+            color: #ccc;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        /* COMUNIDAD */
+
+        .community {
+            background: rgba(10,15,10,.94);
+        }
+
+        /* PIE DE PÁGINA */
+
+        footer {
+            padding: 35px 20px;
+            text-align: center;
+
+            background: #111;
+            color: #999;
+
+            font-size: 13px;
+        }
+
+        /* MÓVILES */
+
+        @media (max-width: 650px) {
+
+            .topbar {
+                padding: 12px 4%;
+            }
+
+            .logo {
+                height: 36px;
+            }
+
+            .links {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+                gap: 8px 12px;
+            }
+
+            .links a {
+                font-size: 12px;
+            }
+
+            .links .discord,
+            .links .download {
+                padding: 9px;
+            }
+
+            .lang-switch {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+
+            .hero {
+                padding-top: 160px;
+            }
+
+            .creators {
+                font-size: 22px;
+            }
+
+            .subtitle {
+                font-size: 15px;
+            }
+
+            .shot {
+                width: 96vw;
+            }
+
+            .section {
+                padding: 65px 6%;
+            }
+        }
+
+        /* ACCESIBILIDAD */
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- CABECERA -->
+
+    <header class="topbar">
+
+        <a href="#" aria-label="Odeug, home">
+            <img
+                src="assets/odeug.png"
+                alt="Odeug"
+                class="logo"
+            >
+        </a>
+
+        <nav class="links">
+            <a href="#" data-i18n="nav_home">Home</a>
+            <a href="#game" data-i18n="nav_game">Game</a>
+            <a href="updates.html" data-i18n="nav_updates">Update notes</a>
+            <a
+                href="download.html"
+                class="download"
+                data-i18n="nav_download"
+            >Download</a>
+            <a
+                href="https://discord.gg/eVvEZ3PKK8"
+                class="discord"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="nav_discord"
+            >Discord</a>
+            <button id="langToggle" class="lang-switch" aria-label="Switch language">ES</button>
+        </nav>
+
+    </header>
+
+    <!-- PORTADA PRINCIPAL -->
+
+    <main>
+
+        <section class="hero">
+
+            <div
+                id="bitmapText"
+                class="bitmap-text"
+                aria-label="A place that feels familiar"
+            ></div>
+
+            <p class="creators">
+                <span data-i18n="creators_prefix">De los creadores de</span>
+                <span class="storopia">Android Market 2</span>
+            </p>
+
+            <p class="subtitle" data-i18n="subtitle">
+                Explore. Build. Discover.
+            </p>
+
+            <!-- GALERÍA -->
+
+            <div class="shot">
+
+                <img
+                    id="shotImg"
+                    src="assets/cap1.png"
+                    alt="Screenshot of the Odeug world"
+                    data-i18n-alt="shot_alt"
+                >
+
+            </div>
+
+            <!-- CONTROLES -->
+
+            <div class="shot-controls">
+
+                <button
+                    id="previous"
+                    aria-label="Previous screenshot"
+                    data-i18n-aria="prev_aria"
+                >←</button>
+
+                <span
+                    id="counter"
+                    aria-live="polite"
+                >1 / 5</span>
+
+                <button
+                    id="next"
+                    aria-label="Next screenshot"
+                    data-i18n-aria="next_aria"
+                >→</button>
+
+            </div>
+
+            <a href="#game" class="primary-button" data-i18n="hero_cta">
+                DISCOVER Odeug
+            </a>
+
+        </section>
+
+        <!-- INFORMACIÓN DEL JUEGO -->
+
+        <section class="section" id="game">
+
+            <h2 data-i18n="game_title">A world to discover</h2>
+
+            <p data-i18n="game_text">A place where the ground can change and every corner can become something unique. A world that grows little by little, where the terrain is not just part of the landscape, but the canvas on which every experience is built.
+
+ODEUG is a project in development that aims to shape its own world, full of possibilities to discover. Every detail, every change, and every new idea is part of a path that is still just beginning.
+
+Behind this project is a vision: to create a place where you can get lost, experiment, and feel that every corner has something special. A world that evolves over time and gradually finds its identity.
+
+There is still a lot to do, many ideas to explore, and a long road ahead. But every great world begins somewhere.</p>
+
+        </section>
+
+        <!-- HECHO EN RUST -->
+
+        <section class="section tech" id="tech">
+
+            <h2 data-i18n="tech_title">Made in Rust</h2>
+
+            <p data-i18n="tech_intro">
+                Odeug is written entirely in Rust, with a custom engine
+                built on GLFW and OpenGL 3.3. The project is in active
+                development and keeps growing with new features.
+            </p>
+
+            <div class="features">
+
+                <article class="feature">
+                    <h3 data-i18n="tech_engine_title">Custom engine</h3>
+                    <p data-i18n="tech_engine_text">
+                        Window, input, rendering and resource management are
+                        handled by its own Rust engine, designed to be reusable.
+                    </p>
+                </article>
+
+                <article class="feature">
+                    <h3 data-i18n="tech_worlds_title">Procedural worlds</h3>
+                    <p data-i18n="tech_worlds_text">
+                        Terrain is generated by streaming chunks around the
+                        player, with flat and procedural worlds and tools to
+                        sculpt the ground.
+                    </p>
+                </article>
+
+                <article class="feature">
+                    <h3 data-i18n="tech_platforms_title">Cross-platform</h3>
+                    <p data-i18n="tech_platforms_text">
+                        Builds for Windows, macOS and Linux, with Android in
+                        development. Supports keyboard, mouse and gamepad.
+                    </p>
+                </article>
+
+                <article class="feature">
+                    <h3 data-i18n="tech_perf_title">Performance</h3>
+                    <p data-i18n="tech_perf_text">
+                        Rust and OpenGL keep the game lightweight, with chunk
+                        streaming, face culling and VSync control.
+                    </p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- COMUNIDAD -->
+
+        <section
+            class="section community"
+            id="community"
+        >
+
+            <h2 data-i18n="community_title">Join Odeug</h2>
+
+            <p data-i18n="community_text">
+                Follow the game's development and take part
+                in the community.
+            </p>
+
+            <a
+                href="https://discord.gg/eVvEZ3PKK8"
+                class="primary-button"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="community_cta"
+            >
+                Join the Discord server
+            </a>
+
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+
+    <footer data-i18n="footer">
+        © 2026 Odeug. All rights reserved.
+    </footer>
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        /* =====================================
+           TRADUCCIONES (EN por defecto)
+        ===================================== */
+
+        const TEXTS = {
+            en: {
+                nav_home: "Home",
+                nav_game: "Game",
+                nav_updates: "Update notes",
+                nav_download: "Download",
+                nav_discord: "Discord",
+                creators_prefix: "From the creators of",
+                subtitle: "Explore. Build. Discover.",
+                shot_alt: "Screenshot of the Odeug world",
+                prev_aria: "Previous screenshot",
+                next_aria: "Next screenshot",
+                hero_cta: "DISCOVER Odeug",
+                game_title: "A world to discover",
+                game_text: `A place where the ground can change and every corner can become something unique. A world that grows little by little, where the terrain is not just part of the landscape, but the canvas on which every experience is built.
+
+ODEUG is a project in development that aims to shape its own world, full of possibilities to discover. Every detail, every change, and every new idea is part of a path that is still just beginning.
+
+Behind this project is a vision: to create a place where you can get lost, experiment, and feel that every corner has something special. A world that evolves over time and gradually finds its identity.
+
+There is still a lot to do, many ideas to explore, and a long road ahead. But every great world begins somewhere.`,
+                tech_title: "Made in Rust",
+                tech_intro: "Odeug is written entirely in Rust, with a custom engine built on GLFW and OpenGL 3.3. The project is in active development and keeps growing with new features.",
+                tech_engine_title: "Custom engine",
+                tech_engine_text: "Window, input, rendering and resource management are handled by its own Rust engine, designed to be reusable.",
+                tech_worlds_title: "Procedural worlds",
+                tech_worlds_text: "Terrain is generated by streaming chunks around the player, with flat and procedural worlds and tools to sculpt the ground.",
+                tech_platforms_title: "Cross-platform",
+                tech_platforms_text: "Builds for Windows, macOS and Linux, with Android in development. Supports keyboard, mouse and gamepad.",
+                tech_perf_title: "Performance",
+                tech_perf_text: "Rust and OpenGL keep the game lightweight, with chunk streaming, face culling and VSync control.",
+                community_title: "Join ",
+                community_text: "Follow the game's development and take part in the community.",
+                community_cta: "Join the Discord server",
+                footer: "© 2026 Odeug. All rights reserved.",
+                toggle_label: "Switch language",
+                toggle_text: "ES",
+                bitmap_label: "A place that feels familiar"
+            },
+            es: {
+                nav_home: "Inicio",
+                nav_game: "Juego",
+                nav_updates: "Novedades",
+                nav_download: "Descargar",
+                nav_discord: "Discord",
+                creators_prefix: "De los creadores de",
+                subtitle: "Explora. Construye. Descubre.",
+                shot_alt: "Captura del mundo de Odeug",
+                prev_aria: "Captura anterior",
+                next_aria: "Captura siguiente",
+                hero_cta: "DESCUBRIR ODEUG",
+                game_title: "Un mundo por descubrir",
+                game_text: `Un lugar donde la tierra puede transformarse y cada rincón puede convertirse en algo único. Un mundo que nace poco a poco, donde el terreno no es simplemente parte del paisaje, sino el lienzo sobre el que se construye cada experiencia.
+
+ODEUG es un proyecto en desarrollo que busca dar forma a un mundo propio, lleno de posibilidades por descubrir. Cada detalle, cada cambio y cada nueva idea forman parte de un camino que todavía está comenzando.
+
+Detrás de este proyecto hay una visión: crear un lugar en el que perderse, experimentar y sentir que cada rincón tiene algo especial. Un mundo que evoluciona con el tiempo y que, poco a poco, va encontrando su identidad.
+
+Todavía queda mucho por hacer, muchas ideas por explorar y un largo camino por delante. Pero todo gran mundo comienza en algún lugar.`,
+                tech_title: "Hecho en Rust",
+                tech_intro: "Odeug está escrito por completo en Rust, con un motor propio construido sobre GLFW y OpenGL 3.3. El proyecto está en desarrollo activo y sigue creciendo con nuevas funciones.",
+                tech_engine_title: "Motor propio",
+                tech_engine_text: "La ventana, la entrada, el renderizado y la gestión de recursos los controla su propio motor en Rust, diseñado para poder reutilizarse.",
+                tech_worlds_title: "Mundos procedurales",
+                tech_worlds_text: "El terreno se genera por streaming de chunks alrededor del jugador, con mundos planos y procedurales y herramientas para esculpir el suelo.",
+                tech_platforms_title: "Multiplataforma",
+                tech_platforms_text: "Compilaciones para Windows, macOS y Linux, con Android en desarrollo. Compatible con teclado, ratón y mando.",
+                tech_perf_title: "Rendimiento",
+                tech_perf_text: "Rust y OpenGL mantienen el juego ligero, con streaming de chunks, descarte de caras y control de VSync.",
+                community_title: "Forma parte de Odeug",
+                community_text: "Sigue el desarrollo del juego y participa en la comunidad.",
+                community_cta: "Unirse al servidor de Discord",
+                footer: "© 2026 Odeug. Todos los derechos reservados.",
+                toggle_label: "Cambiar idioma",
+                toggle_text: "EN",
+                bitmap_label: "Un lugar que te es familiar"
+            }
+        };
+
+        let currentLang = localStorage.getItem("odeug-lang") || "en";
+
+        function applyLanguage(lang) {
+            const t = TEXTS[lang];
+            document.documentElement.lang = lang;
+
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (t[key] !== undefined) el.textContent = t[key];
+            });
+
+            document.querySelectorAll("[data-i18n-alt]").forEach(el => {
+                el.alt = t[el.getAttribute("data-i18n-alt")];
+            });
+
+            document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+                el.setAttribute("aria-label", t[el.getAttribute("data-i18n-aria")]);
+            });
+
+            const toggle = document.getElementById("langToggle");
+            toggle.textContent = t.toggle_text;
+            toggle.setAttribute("aria-label", t.toggle_label);
+
+            document.getElementById("bitmapText").setAttribute("aria-label", t.bitmap_label);
+
+            localStorage.setItem("odeug-lang", lang);
+            currentLang = lang;
+        }
+
+        document.getElementById("langToggle").addEventListener("click", () => {
+            applyLanguage(currentLang === "en" ? "es" : "en");
+        });
+
+        /* =====================================
+           TIPOGRAFÍA BITMAP ORIGINAL
+        ===================================== */
+
+        const FONT_DATA = [
+            {"char":"!","x":24,"y":0,"w":3,"h":24,"adv":1,"cellX":24},
+            {"char":"\"","x":48,"y":0,"w":9,"h":24,"adv":2,"cellX":48},
+            {"char":"#","x":72,"y":0,"w":15,"h":24,"adv":3,"cellX":72},
+            {"char":"$","x":96,"y":0,"w":9,"h":24,"adv":2,"cellX":96},
+            {"char":"%","x":120,"y":0,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"&","x":144,"y":0,"w":12,"h":24,"adv":2,"cellX":144},
+            {"char":"'","x":168,"y":0,"w":3,"h":24,"adv":1,"cellX":168},
+            {"char":"(","x":192,"y":0,"w":9,"h":24,"adv":2,"cellX":192},
+            {"char":")","x":216,"y":0,"w":9,"h":24,"adv":2,"cellX":216},
+            {"char":"*","x":240,"y":0,"w":15,"h":24,"adv":3,"cellX":240},
+            {"char":"+","x":264,"y":0,"w":15,"h":24,"adv":3,"cellX":264},
+            {"char":",","x":288,"y":0,"w":9,"h":24,"adv":2,"cellX":288},
+            {"char":"-","x":312,"y":0,"w":12,"h":24,"adv":2,"cellX":312},
+            {"char":".","x":336,"y":0,"w":6,"h":24,"adv":1,"cellX":336},
+            {"char":"/","x":360,"y":0,"w":18,"h":24,"adv":3,"cellX":360},
+
+            {"char":":","x":240,"y":24,"w":6,"h":24,"adv":1,"cellX":240},
+            {"char":";","x":264,"y":24,"w":9,"h":24,"adv":2,"cellX":264},
+            {"char":"<","x":288,"y":24,"w":12,"h":24,"adv":2,"cellX":288},
+            {"char":"=","x":312,"y":24,"w":9,"h":24,"adv":2,"cellX":312},
+            {"char":">","x":336,"y":24,"w":12,"h":24,"adv":2,"cellX":336},
+            {"char":"?","x":360,"y":24,"w":12,"h":24,"adv":2,"cellX":360},
+
+            {"char":"@","x":0,"y":48,"w":21,"h":24,"adv":4,"cellX":0},
+            {"char":"[","x":264,"y":72,"w":12,"h":24,"adv":2,"cellX":264},
+            {"char":"\\","x":288,"y":72,"w":18,"h":24,"adv":3,"cellX":288},
+            {"char":"]","x":312,"y":72,"w":12,"h":24,"adv":2,"cellX":312},
+            {"char":"^","x":336,"y":72,"w":15,"h":24,"adv":3,"cellX":336},
+            {"char":"_","x":360,"y":72,"w":12,"h":24,"adv":2,"cellX":360},
+
+            {"char":"`","x":0,"y":96,"w":9,"h":24,"adv":2,"cellX":0},
+            {"char":"{","x":264,"y":120,"w":9,"h":24,"adv":2,"cellX":264},
+            {"char":"¦","x":288,"y":120,"w":3,"h":24,"adv":1,"cellX":288},
+            {"char":"}","x":312,"y":120,"w":9,"h":24,"adv":2,"cellX":312},
+            {"char":"~","x":336,"y":120,"w":18,"h":24,"adv":3,"cellX":336},
+
+            {"char":"0","x":0,"y":24,"w":12,"h":24,"adv":2,"cellX":0},
+            {"char":"1","x":27,"y":24,"w":9,"h":24,"adv":2,"cellX":24},
+            {"char":"2","x":48,"y":24,"w":12,"h":24,"adv":2,"cellX":48},
+            {"char":"3","x":72,"y":24,"w":12,"h":24,"adv":2,"cellX":72},
+            {"char":"4","x":96,"y":24,"w":12,"h":24,"adv":2,"cellX":96},
+            {"char":"5","x":120,"y":24,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"6","x":144,"y":24,"w":12,"h":24,"adv":2,"cellX":144},
+            {"char":"7","x":168,"y":24,"w":12,"h":24,"adv":2,"cellX":168},
+            {"char":"8","x":192,"y":24,"w":12,"h":24,"adv":2,"cellX":192},
+            {"char":"9","x":216,"y":24,"w":12,"h":24,"adv":2,"cellX":216},
+
+            {"char":"a","x":24,"y":48,"w":12,"h":24,"adv":2,"cellX":24},
+            {"char":"b","x":48,"y":48,"w":12,"h":24,"adv":2,"cellX":48},
+            {"char":"c","x":72,"y":48,"w":9,"h":24,"adv":2,"cellX":72},
+            {"char":"d","x":96,"y":48,"w":12,"h":24,"adv":2,"cellX":96},
+            {"char":"e","x":120,"y":48,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"f","x":144,"y":48,"w":9,"h":24,"adv":2,"cellX":144},
+            {"char":"g","x":168,"y":48,"w":12,"h":24,"adv":2,"cellX":168},
+            {"char":"i","x":216,"y":48,"w":6,"h":24,"adv":1,"cellX":216},
+            {"char":"j","x":240,"y":48,"w":6,"h":24,"adv":1,"cellX":240},
+            {"char":"k","x":264,"y":48,"w":12,"h":24,"adv":2,"cellX":264},
+            {"char":"l","x":288,"y":48,"w":6,"h":24,"adv":1,"cellX":288},
+            {"char":"m","x":312,"y":48,"w":15,"h":24,"adv":3,"cellX":312},
+            {"char":"n","x":336,"y":48,"w":12,"h":24,"adv":2,"cellX":336},
+            {"char":"o","x":360,"y":48,"w":12,"h":24,"adv":2,"cellX":360},
+
+            {"char":"p","x":0,"y":72,"w":12,"h":24,"adv":2,"cellX":0},
+            {"char":"q","x":24,"y":72,"w":12,"h":24,"adv":2,"cellX":24},
+            {"char":"r","x":48,"y":72,"w":12,"h":24,"adv":2,"cellX":48},
+            {"char":"s","x":72,"y":72,"w":12,"h":24,"adv":2,"cellX":72},
+            {"char":"t","x":96,"y":72,"w":6,"h":24,"adv":1,"cellX":96},
+            {"char":"u","x":120,"y":72,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"h","x":192,"y":48,"w":12,"h":24,"adv":2,"cellX":192},
+            {"char":"v","x":144,"y":72,"w":15,"h":24,"adv":3,"cellX":144},
+            {"char":"w","x":168,"y":72,"w":15,"h":24,"adv":3,"cellX":168},
+            {"char":"x","x":192,"y":72,"w":15,"h":24,"adv":3,"cellX":192},
+            {"char":"y","x":216,"y":72,"w":12,"h":24,"adv":2,"cellX":216},
+            {"char":"z","x":240,"y":72,"w":12,"h":24,"adv":2,"cellX":240},
+
+            {"char":"A","x":24,"y":96,"w":12,"h":24,"adv":2,"cellX":24},
+            {"char":"B","x":48,"y":96,"w":12,"h":24,"adv":2,"cellX":48},
+            {"char":"C","x":72,"y":96,"w":12,"h":24,"adv":2,"cellX":72},
+            {"char":"D","x":96,"y":96,"w":12,"h":24,"adv":2,"cellX":96},
+            {"char":"E","x":120,"y":96,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"F","x":144,"y":96,"w":12,"h":24,"adv":2,"cellX":144},
+            {"char":"W","x":168,"y":120,"w":15,"h":24,"adv":3,"cellX":168},
+            {"char":"G","x":168,"y":96,"w":12,"h":24,"adv":2,"cellX":168},
+            {"char":"H","x":192,"y":96,"w":12,"h":24,"adv":2,"cellX":192},
+            {"char":"J","x":240,"y":96,"w":12,"h":24,"adv":2,"cellX":240},
+            {"char":"K","x":264,"y":96,"w":12,"h":24,"adv":2,"cellX":264},
+            {"char":"L","x":288,"y":96,"w":9,"h":24,"adv":2,"cellX":288},
+            {"char":"M","x":312,"y":96,"w":15,"h":24,"adv":3,"cellX":312},
+            {"char":"N","x":336,"y":96,"w":12,"h":24,"adv":2,"cellX":336},
+            {"char":"O","x":360,"y":96,"w":12,"h":24,"adv":2,"cellX":360},
+            {"char":"P","x":0,"y":120,"w":12,"h":24,"adv":2,"cellX":0},
+            {"char":"Q","x":24,"y":120,"w":12,"h":24,"adv":2,"cellX":24},
+            {"char":"R","x":48,"y":120,"w":12,"h":24,"adv":2,"cellX":48},
+            {"char":"S","x":72,"y":120,"w":12,"h":24,"adv":2,"cellX":72},
+            {"char":"T","x":96,"y":120,"w":15,"h":24,"adv":3,"cellX":96},
+            {"char":"U","x":120,"y":120,"w":12,"h":24,"adv":2,"cellX":120},
+            {"char":"V","x":144,"y":120,"w":15,"h":24,"adv":3,"cellX":144},
+            {"char":"X","x":192,"y":120,"w":15,"h":24,"adv":3,"cellX":192},
+            {"char":"Y","x":216,"y":120,"w":15,"h":24,"adv":3,"cellX":216},
+            {"char":"Z","x":240,"y":120,"w":12,"h":24,"adv":2,"cellX":240},
+            {"char":"█","x":360,"y":120,"w":21,"h":24,"adv":4,"cellX":360},
+            {"char":"I","x":216,"y":96,"w":9,"h":24,"adv":2,"cellX":216},
+            {"char":" ","x":0,"y":0,"w":0,"h":24,"adv":3,"cellX":0}
+        ];
+
+        const TEXT = "Un lugar que te es familiar";
+
+        const charMap = {};
+
+        FONT_DATA.forEach(item => {
+            charMap[item.char] = item;
+        });
+
+        const container = document.getElementById("bitmapText");
+
+        for (const char of TEXT) {
+
+            if (char === " ") {
+
+                const space = document.createElement("div");
+                space.className = "bitmap-space";
+
+                container.appendChild(space);
+
+            } else if (charMap[char]) {
+
+                const item = charMap[char];
+
+                const div = document.createElement("div");
+
+                div.className = "bitmap-char";
+
+                div.style.backgroundPosition =
+                    `-${item.x}px -${item.y}px`;
+
+                div.style.width = item.w + "px";
+                div.style.height = item.h + "px";
+
+                container.appendChild(div);
+            }
+        }
+
+        /* =====================================
+           GALERÍA DE CAPTURAS
+        ===================================== */
+
+        const SHOTS = [
+            "assets/cap1.png",
+            "assets/cap2.png",
+            "assets/cap3.png",
+            "assets/cap4.png",
+            "assets/cap5.png"
+        ];
+
+        let currentShot = 0;
+        let isChanging = false;
+
+        const img = document.getElementById("shotImg");
+        const counter = document.getElementById("counter");
+
+        function showShot(index) {
+
+            if (isChanging) return;
+
+            const nextIndex =
+                (index + SHOTS.length) % SHOTS.length;
+
+            if (nextIndex === currentShot) return;
+
+            isChanging = true;
+
+            const nextImage = new Image();
+
+            nextImage.onload = () => {
+
+                img.classList.add("changing");
+
+                setTimeout(() => {
+
+                    img.src = SHOTS[nextIndex];
+
+                    currentShot = nextIndex;
+
+                    counter.textContent =
+                        `${currentShot + 1} / ${SHOTS.length}`;
+
+                    requestAnimationFrame(() => {
+
+                        img.classList.remove("changing");
+
+                        setTimeout(() => {
+                            isChanging = false;
+                        }, 450);
+
+                    });
+
+                }, 450);
+            };
+
+            nextImage.onerror = () => {
+                isChanging = false;
+            };
+
+            nextImage.src = SHOTS[nextIndex];
+        }
+
+        /* =====================================
+           BOTONES ANTERIOR Y SIGUIENTE
+        ===================================== */
+
+        document.getElementById("previous")
+            .addEventListener("click", () => {
+                showShot(currentShot - 1);
+            });
+
+        document.getElementById("next")
+            .addEventListener("click", () => {
+                showShot(currentShot + 1);
+            });
+
+        /* =====================================
+           PRECARGA DE IMÁGENES
+        ===================================== */
+
+        SHOTS.forEach(src => {
+
+            const image = new Image();
+
+            image.src = src;
+
+        });
+
+        /* =====================================
+           CAMBIO AUTOMÁTICO
+        ===================================== */
+
+        let autoplay = setInterval(() => {
+
+            showShot(currentShot + 1);
+
+        }, 5000);
+
+        /* =====================================
+           PAUSAR CUANDO LA PESTAÑA NO ESTÁ ACTIVA
+        ===================================== */
+
+        document.addEventListener("visibilitychange", () => {
+
+            clearInterval(autoplay);
+
+            if (!document.hidden) {
+
+                autoplay = setInterval(() => {
+
+                    showShot(currentShot + 1);
+
+                }, 5000);
+
+            }
+
+        });
+
+        /* =====================================
+           APLICAR IDIOMA AL CARGAR
+        ===================================== */
+
+        applyLanguage(currentLang);
+
+    </script>
+
+</body>
+</html>

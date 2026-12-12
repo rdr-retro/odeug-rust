@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Update notes — Odeug</title>
+
+    <meta name="description" content="Update notes and changelog for Odeug.">
+
+    <style>
+        :root {
+            --green: #6da83d;
+            --green-dark: #385e25;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #222 url("assets/dirt.png") repeat;
+            background-size: 96px 96px;
+            image-rendering: pixelated;
+            color: white;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* CABECERA */
+
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            width: 100%;
+            min-height: 76px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 12px 6%;
+
+            background: rgba(15, 20, 15, 0.85);
+            backdrop-filter: blur(8px);
+
+            border-bottom: 3px solid rgba(0,0,0,.25);
+        }
+
+        .logo {
+            height: 48px;
+            image-rendering: pixelated;
+        }
+
+        .links {
+            margin-left: auto;
+
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .links a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 15px;
+            transition: color .2s;
+        }
+
+        .links a:hover {
+            color: #a9df75;
+        }
+
+        .links .discord,
+        .links .download {
+            background: var(--green);
+            padding: 12px 18px;
+            border-bottom: 4px solid var(--green-dark);
+        }
+
+        .links .discord:hover,
+        .links .download:hover {
+            color: white;
+            background: #82bf4b;
+        }
+
+        /* BOTÓN DE IDIOMA */
+
+        .lang-switch {
+            background: rgba(20,20,20,.75);
+            border: 2px solid rgba(255,255,255,.3);
+            color: white;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background .2s, transform .2s;
+        }
+
+        .lang-switch:hover {
+            background: var(--green-dark);
+            transform: scale(1.05);
+        }
+
+        /* CONTENIDO */
+
+        .updates-page {
+            min-height: 100vh;
+
+            padding: 150px 6% 90px;
+
+            text-align: center;
+
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,.12),
+                rgba(0,0,0,.65)
+            );
+        }
+
+        .updates-page h1 {
+            font-size: clamp(30px, 5vw, 52px);
+            margin-bottom: 16px;
+            text-shadow: 2px 2px 4px black;
+        }
+
+        .updates-page .subtitle {
+            font-size: 18px;
+            color: #eee;
+            margin-bottom: 55px;
+            text-shadow: 2px 2px 4px black;
+        }
+
+        /* LISTA DE ACTUALIZACIONES */
+
+        .updates-list {
+            display: flex;
+            flex-direction: column;
+            gap: 26px;
+
+            width: 100%;
+            max-width: 820px;
+            margin: 0 auto;
+
+            text-align: left;
+        }
+
+        .update {
+            padding: 30px 32px;
+
+            background: rgba(20, 20, 20, .8);
+            border: 2px solid rgba(255,255,255,.2);
+            border-left: 6px solid var(--green);
+        }
+
+        .update-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+
+            margin-bottom: 20px;
+        }
+
+        .update-head h2 {
+            font-size: 24px;
+        }
+
+        .update-tag {
+            padding: 5px 10px;
+
+            background: var(--green);
+            border-bottom: 3px solid var(--green-dark);
+
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .update ul {
+            list-style: none;
+
+            display: grid;
+            gap: 13px;
+        }
+
+        .update li {
+            position: relative;
+
+            padding-left: 24px;
+
+            color: #ccc;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .update li::before {
+            content: "■";
+
+            position: absolute;
+            top: 2px;
+            left: 0;
+
+            color: #a9df75;
+            font-size: 11px;
+        }
+
+        /* PIE DE PÁGINA */
+
+        footer {
+            padding: 35px 20px;
+            text-align: center;
+
+            background: #111;
+            color: #999;
+
+            font-size: 13px;
+        }
+
+        /* MÓVILES */
+
+        @media (max-width: 650px) {
+
+            .topbar {
+                padding: 12px 4%;
+            }
+
+            .logo {
+                height: 36px;
+            }
+
+            .links {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+                gap: 8px 12px;
+            }
+
+            .links a {
+                font-size: 12px;
+            }
+
+            .links .discord,
+            .links .download {
+                padding: 9px;
+            }
+
+            .lang-switch {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+
+            .updates-page {
+                padding-top: 160px;
+            }
+
+            .updates-page .subtitle {
+                font-size: 15px;
+            }
+
+            .update {
+                padding: 24px 20px;
+            }
+
+            .update li {
+                font-size: 15px;
+            }
+        }
+
+        /* ACCESIBILIDAD */
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- CABECERA -->
+
+    <header class="topbar">
+
+        <a href="index.html" aria-label="Odeug, home">
+            <img
+                src="assets/odeug.png"
+                alt="Odeug"
+                class="logo"
+            >
+        </a>
+
+        <nav class="links">
+            <a href="index.html" data-i18n="nav_home">Home</a>
+            <a href="index.html#game" data-i18n="nav_game">Game</a>
+            <a href="updates.html" data-i18n="nav_updates">Update notes</a>
+            <a href="download.html" class="download" data-i18n="nav_download">Download</a>
+            <a
+                href="https://discord.gg/eVvEZ3PKK8"
+                class="discord"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="nav_discord"
+            >Discord</a>
+            <button id="langToggle" class="lang-switch" aria-label="Switch language">ES</button>
+        </nav>
+
+    </header>
+
+    <!-- NOTAS DE ACTUALIZACIÓN -->
+
+    <main class="updates-page">
+
+        <h1 data-i18n="updates_title">Update notes</h1>
+
+        <p class="subtitle" data-i18n="updates_subtitle">
+            Everything new in Odeug.
+        </p>
+
+        <div class="updates-list">
+
+            <article class="update">
+
+                <div class="update-head">
+                    <h2 data-i18n="update_1_title">Alpha 0.1</h2>
+                    <span class="update-tag" data-i18n="update_1_tag">In development</span>
+                </div>
+
+                <ul>
+                    <li data-i18n="update_1_item_1">
+                        The project moves to Rust with its own engine built on
+                        GLFW and OpenGL 3.3.
+                    </li>
+                    <li data-i18n="update_1_item_2">
+                        World selection and creation, with flat and procedural
+                        worlds.
+                    </li>
+                    <li data-i18n="update_1_item_3">
+                        Chunk streaming around the player and tools to sculpt
+                        custom terrain.
+                    </li>
+                    <li data-i18n="update_1_item_4">
+                        Keyboard, mouse and gamepad support.
+                    </li>
+                    <li data-i18n="update_1_item_5">
+                        Options menu for video, controls and game settings.
+                    </li>
+                </ul>
+
+            </article>
+
+            <article class="update">
+
+                <div class="update-head">
+                    <h2 data-i18n="update_2_title">Next up</h2>
+                    <span class="update-tag" data-i18n="update_2_tag">Coming soon</span>
+                </div>
+
+                <ul>
+                    <li data-i18n="update_2_item_1">
+                        More blocks and improvements to world generation.
+                    </li>
+                    <li data-i18n="update_2_item_2">
+                        New menu and interface panels.
+                    </li>
+                    <li data-i18n="update_2_item_3">
+                        Android version in development.
+                    </li>
+                </ul>
+
+            </article>
+
+        </div>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+
+    <footer data-i18n="footer">
+        © 2026 Odeug. All rights reserved.
+    </footer>
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        /* =====================================
+           TRADUCCIONES (EN por defecto)
+        ===================================== */
+
+        const TEXTS = {
+            en: {
+                nav_home: "Home",
+                nav_game: "Game",
+                nav_updates: "Update notes",
+                nav_download: "Download",
+                nav_discord: "Discord",
+                updates_title: "Update notes",
+                updates_subtitle: "Everything new in Odeug.",
+                update_1_title: "Alpha 0.1",
+                update_1_tag: "In development",
+                update_1_item_1: "The project moves to Rust with its own engine built on GLFW and OpenGL 3.3.",
+                update_1_item_2: "World selection and creation, with flat and procedural worlds.",
+                update_1_item_3: "Chunk streaming around the player and tools to sculpt custom terrain.",
+                update_1_item_4: "Keyboard, mouse and gamepad support.",
+                update_1_item_5: "Options menu for video, controls and game settings.",
+                update_2_title: "Next up",
+                update_2_tag: "Coming soon",
+                update_2_item_1: "More blocks and improvements to world generation.",
+                update_2_item_2: "New menu and interface panels.",
+                update_2_item_3: "Android version in development.",
+                footer: "© 2026 Odeug. All rights reserved.",
+                toggle_label: "Switch language",
+                toggle_text: "ES"
+            },
+            es: {
+                nav_home: "Inicio",
+                nav_game: "Juego",
+                nav_updates: "Novedades",
+                nav_download: "Descargar",
+                nav_discord: "Discord",
+                updates_title: "Notas de actualización",
+                updates_subtitle: "Todo lo nuevo de Odeug.",
+                update_1_title: "Alpha 0.1",
+                update_1_tag: "En desarrollo",
+                update_1_item_1: "El proyecto pasa a Rust con un motor propio construido sobre GLFW y OpenGL 3.3.",
+                update_1_item_2: "Selección y creación de mundos, con mundos planos y procedurales.",
+                update_1_item_3: "Streaming de chunks alrededor del jugador y herramientas para esculpir el terreno.",
+                update_1_item_4: "Compatibilidad con teclado, ratón y mando.",
+                update_1_item_5: "Menú de opciones para vídeo, controles y ajustes del juego.",
+                update_2_title: "Lo siguiente",
+                update_2_tag: "Próximamente",
+                update_2_item_1: "Más bloques y mejoras en la generación de mundos.",
+                update_2_item_2: "Nuevos paneles de menú e interfaz.",
+                update_2_item_3: "Versión de Android en desarrollo.",
+                footer: "© 2026 Odeug. Todos los derechos reservados.",
+                toggle_label: "Cambiar idioma",
+                toggle_text: "EN"
+            }
+        };
+
+        let currentLang = localStorage.getItem("odeug-lang") || "en";
+
+        function applyLanguage(lang) {
+            const t = TEXTS[lang];
+            document.documentElement.lang = lang;
+
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (t[key] !== undefined) el.textContent = t[key];
+            });
+
+            const toggle = document.getElementById("langToggle");
+            toggle.textContent = t.toggle_text;
+            toggle.setAttribute("aria-label", t.toggle_label);
+
+            localStorage.setItem("odeug-lang", lang);
+            currentLang = lang;
+        }
+
+        document.getElementById("langToggle").addEventListener("click", () => {
+            applyLanguage(currentLang === "en" ? "es" : "en");
+        });
+
+        applyLanguage(currentLang);
+
+    </script>
+
+</body>
+</html>

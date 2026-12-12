@@ -1555,27 +1555,34 @@ impl LegacyGenLayerConfigPaths {
 // Tipos de mundo y generador plano
 // ---------------------------------------------------------------------------
 
-/// Tipo de mundo. Actualmente solo existe [`WorldType::NoBoxel`],
-/// un plano de césped sin voxeles ni sistemas de bloques.
+/// Tipo de mundo seleccionable al crear una partida.
+///
+/// [`WorldType::Flat`] genera una llanura de césped sin relieve y
+/// [`WorldType::NoBoxel`] genera el terreno normal con colinas y montañas
+/// procedurales. El nombre persistido `NO_BOXEL` se conserva para que los
+/// guardados anteriores sigan cargando como mundo normal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum WorldType {
+    Flat,
     NoBoxel,
 }
 
 impl WorldType {
-    pub const fn values() -> [Self; 1] {
-        [Self::NoBoxel]
+    pub const fn values() -> [Self; 2] {
+        [Self::Flat, Self::NoBoxel]
     }
 
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::NoBoxel => "No Boxel",
+            Self::Flat => "Flat World",
+            Self::NoBoxel => "Normal World",
         }
     }
 
-    /// Nombre del enum de Java, usado en `WorldMetadata.worldType`.
+    /// Nombre del enum persistido en `WorldMetadata.worldType`.
     pub const fn name(self) -> &'static str {
         match self {
+            Self::Flat => "FLAT",
             Self::NoBoxel => "NO_BOXEL",
         }
     }
@@ -1584,14 +1591,18 @@ impl WorldType {
     /// `NoBoxel`.
     pub fn from_name(name: &str) -> Self {
         match trim_java(name) {
-            "NO_BOXEL" => Self::NoBoxel,
+            "FLAT" | "FLAT_WORLD" => Self::Flat,
+            "NO_BOXEL" | "NORMAL" | "NORMAL_WORLD" | "PROCEDURAL" | "ODEUG_PROCEDURAL" => {
+                Self::NoBoxel
+            }
             _ => Self::NoBoxel,
         }
     }
 
     pub const fn next(self) -> Self {
         match self {
-            Self::NoBoxel => Self::NoBoxel,
+            Self::Flat => Self::NoBoxel,
+            Self::NoBoxel => Self::Flat,
         }
     }
 }
@@ -2006,12 +2017,21 @@ mod tests {
     }
 
     #[test]
-    fn world_type_cycles_and_names_match_java() {
-        assert_eq!(WorldType::NoBoxel.display_name(), "No Boxel");
-        assert_eq!(WorldType::NoBoxel.next(), WorldType::NoBoxel);
-        assert_eq!(WorldType::values(), [WorldType::NoBoxel]);
+    fn world_type_cycles_and_persisted_names() {
+        assert_eq!(WorldType::Flat.display_name(), "Flat World");
+        assert_eq!(WorldType::NoBoxel.display_name(), "Normal World");
+        assert_eq!(WorldType::Flat.next(), WorldType::NoBoxel);
+        assert_eq!(WorldType::NoBoxel.next(), WorldType::Flat);
+        assert_eq!(WorldType::values(), [WorldType::Flat, WorldType::NoBoxel]);
+        assert_eq!(WorldType::Flat.name(), "FLAT");
         assert_eq!(WorldType::NoBoxel.name(), "NO_BOXEL");
+        assert_eq!(WorldType::from_name("FLAT"), WorldType::Flat);
         assert_eq!(WorldType::from_name("NO_BOXEL"), WorldType::NoBoxel);
+        assert_eq!(WorldType::from_name("NORMAL"), WorldType::NoBoxel);
+        assert_eq!(
+            WorldType::from_name("ODEUG_PROCEDURAL"),
+            WorldType::NoBoxel
+        );
         assert_eq!(WorldType::from_name("DESCONOCIDO"), WorldType::NoBoxel);
     }
 

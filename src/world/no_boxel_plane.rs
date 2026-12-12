@@ -76,10 +76,10 @@ const FINE_CELLS: i32 = 64;
 const FINE_STEP: f32 = CHUNK_SIZE / FINE_CELLS as f32;
 /// Inverso del paso fino para convertir coordenadas del mundo a celdas.
 const INV_FINE_STEP: f32 = 1.0 / FINE_STEP;
-/// Radio en chunks que se mantiene cargado alrededor del jugador.
-const RENDER_RADIUS: i32 = 8;
-/// Radio con histéresis a partir del cual se descargan los chunks.
-const UNLOAD_RADIUS: i32 = RENDER_RADIUS + 1;
+/// Radio por defecto en chunks que se mantiene cargado alrededor del jugador.
+const DEFAULT_RENDER_RADIUS: i32 = 3;
+/// Histeresis adicional para descarga de chunks.
+const UNLOAD_RADIUS_HYSTERESIS: i32 = 1;
 /// Segmentos del círculo de cursor.
 const CURSOR_SEGMENTS: usize = 64;
 /// Separación del cursor sobre el relieve para evitar z-fighting.
@@ -447,8 +447,16 @@ pub struct NoBoxelPlane {
     refined: HashSet<ChunkKey>,
     /// Centro de streaming actual para no recorrer radios cada frame.
     stream_center: Option<ChunkKey>,
+    /// Chunks pendientes de generar para distribuir el trabajo por frame.
+    pending_chunks: std::collections::VecDeque<ChunkKey>,
+    /// Máximo de chunks creados por frame para evitar spikes de FPS.
+    max_chunks_per_frame: usize,
     /// Posición del jugador para calcular el nivel de detalle por distancia.
     player_position: Option<Vec3>,
+    /// Cursor round-robin para actualizar LOD sin recorrer todos los chunks cada frame.
+    lod_cursor: usize,
+    /// Radio de chunks cargados alrededor del jugador.
+    render_radius: i32,
     /// VAO/VBO del círculo de cursor.
     cursor_vao: u32,
     cursor_vbo: u32,
@@ -521,7 +529,11 @@ impl NoBoxelPlane {
             terrain: TerrainHeights::new(0),
             refined: HashSet::new(),
             stream_center: None,
+            pending_chunks: std::collections::VecDeque::new(),
+            max_chunks_per_frame: 1,
             player_position: None,
+            lod_cursor: 0,
+            render_radius: DEFAULT_RENDER_RADIUS,
             cursor_vao,
             cursor_vbo,
             wireframe: false,
@@ -579,6 +591,19 @@ impl NoBoxelPlane {
         self.brush_radius
     }
 
+    /// Ajusta la distancia de renderizado en chunks.
+    pub fn set_render_distance(&mut self, chunks: i32) {
+        let chunks = chunks.clamp(
+            crate::client_settings::MIN_RENDER_DISTANCE,
+            crate::client_settings::MAX_RENDER_DISTANCE,
+        );
+        if self.render_radius != chunks {
+            self.render_radius = chunks;
+            self.stream_center = None;
+            self.pending_chunks.clear();
+        }
+    }
+
     /// Alterna entre dibujar la malla solido y en modo alambre (wireframe).
     ///
     /// Cuando está activo, `render` usa `gl::PolygonMode(LINE)` para que solo
@@ -610,7 +635,7 @@ impl NoBoxelPlane {
     ///
     /// `amplitude` controla la altura máxima de colinas y profundidad de
     /// valles profundos. El centro del relieve queda en `center` y se extiende
-    /// en un radio de [`RENDER_RADIUS`] chunks en todas direcciones.
+    /// en un radio por defecto de chunks en todas direcciones.
     pub fn generate_procedural(&mut self, seed: i64, amplitude: f32, center_x: f32, center_z: f32) {
         generate_procedural_terrain(&mut self.terrain, seed, amplitude, center_x, center_z);
     }
@@ -696,8 +721,8 @@ impl NoBoxelPlane {
         self.cursor_center = position;
     }
 
-    /// Mantiene cargados los chunks dentro de [`RENDER_RADIUS`] alrededor de
-    /// `center` y descarga los que queden fuera de [`UNLOAD_RADIUS`].
+    /// Mantiene cargados los chunks dentro de `render_radius` alrededor de
+    /// `center` y descarga los que queden fuera de `render_radius + histeresis`.
     ///
     /// También actualiza el nivel de detalle de cada chunk cargado según la
     /// distancia al jugador: cerca se mantiene la calidad original, lejos se
@@ -709,15 +734,24 @@ impl NoBoxelPlane {
         let center_changed = self.stream_center != Some(center_key);
         self.stream_center = Some(center_key);
 
+        let render_radius = self.render_radius.max(0);
+        let unload_radius = render_radius + UNLOAD_RADIUS_HYSTERESIS;
         if center_changed {
-            // Carga en anillo Chebyshev alrededor del centro.
-            for dz in -RENDER_RADIUS..=RENDER_RADIUS {
-                for dx in -RENDER_RADIUS..=RENDER_RADIUS {
+            // Encola los chunks faltantes ordenados por distancia al centro para
+            // cargar primero los más cercanos (experiencia fluida en bajos recursos).
+            let mut pending: Vec<(i32, ChunkKey)> = Vec::new();
+            for dz in -render_radius..=render_radius {
+                for dx in -render_radius..=render_radius {
                     let key = (center_key.0 + dx, center_key.1 + dz);
-                    if !self.chunks.contains_key(&key) {
-                        self.create_chunk(key);
+                    if !self.chunks.contains_key(&key) && !self.pending_chunks.contains(&key) {
+                        let dist = dx.abs().max(dz.abs());
+                        pending.push((dist, key));
                     }
                 }
+            }
+            pending.sort_by_key(|(d, _)| *d);
+            for (_, key) in pending {
+                self.pending_chunks.push_back(key);
             }
 
             // Descarga con histéresis para evitar recargar al caminar sobre un
@@ -727,7 +761,7 @@ impl NoBoxelPlane {
                 .keys()
                 .copied()
                 .filter(|(x, z)| {
-                    (x - center_key.0).abs() > UNLOAD_RADIUS || (z - center_key.1).abs() > UNLOAD_RADIUS
+                    (x - center_key.0).abs() > unload_radius || (z - center_key.1).abs() > unload_radius
                 })
                 .collect();
             for key in stale {
@@ -735,12 +769,37 @@ impl NoBoxelPlane {
             }
         }
 
-        // Refresca el LOD de todos los chunks cargados cada frame. Solo se
-        // remesha cuando el nivel de detalle realmente cambia.
+        // Procesa la cola de chunks pendientes, limitado por frame.
+        self.process_pending_chunks();
+
+        // Refresca el LOD de un subconjunto de chunks por frame para evitar
+        // picos de CPU al recorrer todo el mapa cada frame.
         if let Some(player) = self.player_position {
             let keys: Vec<ChunkKey> = self.chunks.keys().copied().collect();
-            for key in keys {
-                self.update_chunk_lod(key, player);
+            if !keys.is_empty() {
+                const LOD_BUDGET_PER_FRAME: usize = 8;
+                let start = self.lod_cursor % keys.len();
+                let count = LOD_BUDGET_PER_FRAME.min(keys.len());
+                for i in 0..count {
+                    let key = keys[(start + i) % keys.len()];
+                    self.update_chunk_lod(key, player);
+                }
+                self.lod_cursor = (start + count) % keys.len();
+            }
+        }
+    }
+
+    /// Procesa la cola de chunks pendientes, creando como máximo
+    /// `max_chunks_per_frame` por frame para distribuir el costo.
+    fn process_pending_chunks(&mut self) {
+        let mut created = 0;
+        while created < self.max_chunks_per_frame {
+            let Some(key) = self.pending_chunks.pop_front() else {
+                break;
+            };
+            if !self.chunks.contains_key(&key) {
+                self.create_chunk(key);
+                created += 1;
             }
         }
     }
@@ -1524,7 +1583,7 @@ impl SplitMix64 {
 ///
 /// `amplitude` controla la altura maxima de colinas y profundidad de valles.
 /// El centro del relieve queda en `center` y se extiende en un radio de
-/// [`RENDER_RADIUS`] chunks en todas direcciones (para marcar chunks como
+/// un radio por defecto de chunks en todas direcciones (para marcar chunks como
 /// refinados en el LOD).
 fn generate_procedural_terrain(
     terrain: &mut TerrainHeights,

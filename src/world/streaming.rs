@@ -82,18 +82,38 @@ impl ChunkStreamer {
         center: (i32, i32, i32),
     ) -> Vec<(i32, i32, i32)> {
         let mut added = Vec::new();
-        for key in self.column_keys(center.0, center.2, center.1) {
-            if world.contains_chunk(key) {
-                continue;
+        let below = self.generator.vertical_chunk_range_below_player();
+        let above = self.generator.vertical_chunk_range_above_player();
+        let vertical = below.max(above);
+        for offset in 0..=vertical {
+            if offset <= above {
+                let key = (center.0, center.1 + offset, center.2);
+                if world.contains_chunk(key) {
+                    continue;
+                }
+                let mut chunk = VoxelChunk::new([
+                    key.0 * CHUNK_SIZE as i32,
+                    key.1 * CHUNK_SIZE as i32,
+                    key.2 * CHUNK_SIZE as i32,
+                ]);
+                self.generator.generate_chunk(&mut chunk);
+                world.insert_chunk(chunk);
+                added.push(key);
             }
-            let mut chunk = VoxelChunk::new([
-                key.0 * CHUNK_SIZE as i32,
-                key.1 * CHUNK_SIZE as i32,
-                key.2 * CHUNK_SIZE as i32,
-            ]);
-            self.generator.generate_chunk(&mut chunk);
-            world.insert_chunk(chunk);
-            added.push(key);
+            if offset > 0 && offset <= below {
+                let key = (center.0, center.1 - offset, center.2);
+                if world.contains_chunk(key) {
+                    continue;
+                }
+                let mut chunk = VoxelChunk::new([
+                    key.0 * CHUNK_SIZE as i32,
+                    key.1 * CHUNK_SIZE as i32,
+                    key.2 * CHUNK_SIZE as i32,
+                ]);
+                self.generator.generate_chunk(&mut chunk);
+                world.insert_chunk(chunk);
+                added.push(key);
+            }
         }
         added
     }
@@ -143,34 +163,28 @@ impl ChunkStreamer {
 
     fn rebuild_pending(&mut self, center: (i32, i32, i32), render_distance: i32) {
         self.pending.clear();
+        let below = self.generator.vertical_chunk_range_below_player();
+        let above = self.generator.vertical_chunk_range_above_player();
+        let vertical = below.max(above);
         for radius in 0..=render_distance {
             for x in -radius..=radius {
                 for z in -radius..=radius {
                     if x.abs().max(z.abs()) != radius {
                         continue;
                     }
-                    for key in self.column_keys(center.0 + x, center.2 + z, center.1) {
-                        self.pending.push_back(key);
+                    let cx = center.0 + x;
+                    let cz = center.2 + z;
+                    for offset in 0..=vertical {
+                        if offset <= above {
+                            self.pending.push_back((cx, center.1 + offset, cz));
+                        }
+                        if offset > 0 && offset <= below {
+                            self.pending.push_back((cx, center.1 - offset, cz));
+                        }
                     }
                 }
             }
         }
-    }
-
-    /// `requestVerticalChunkColumn`: centro, arriba y después abajo.
-    fn column_keys(&self, cx: i32, cz: i32, pcy: i32) -> Vec<(i32, i32, i32)> {
-        let below = self.generator.vertical_chunk_range_below_player();
-        let above = self.generator.vertical_chunk_range_above_player();
-        let mut keys = Vec::with_capacity((below + above + 1) as usize);
-        for offset in 0..=below.max(above) {
-            if offset <= above {
-                keys.push((cx, pcy + offset, cz));
-            }
-            if offset > 0 && offset <= below {
-                keys.push((cx, pcy - offset, cz));
-            }
-        }
-        keys
     }
 
     /// Descarga lo que queda fuera del radio de histéresis de Java.

@@ -13,6 +13,9 @@ use crate::world::{
     texture_atlas::{TextureAtlas, TextureRegion},
 };
 
+// Import CloudQuality for video settings
+use crate::client_settings::CloudQuality;
+
 // Almacena el modo de escala de interfaz actual para que `gui_scale` pueda
 // acceder a él sin necesidad de pasarlo por toda la cadena de llamadas.
 // Se actualiza cada frame desde `main.rs` a través de `UiSettings::gui_scale`.
@@ -164,8 +167,8 @@ pub struct UiSettings {
     pub sensitivity: f32,
     /// Equivale a `Odeug.fovDegrees`.
     pub fov_degrees: f32,
-    /// Equivale a `Odeug.showClouds`.
-    pub show_clouds: bool,
+    /// Calidad de nubes: Off / Low / High.
+    pub cloud_quality: CloudQuality,
     /// Escala de interfaz (1=Pequeño, 2=Normal, 3=Grande, 4=Muy grande).
     pub gui_scale: i32,
     /// Página activa de la pestaña `Input` (`0..input_page_count`).
@@ -183,6 +186,8 @@ pub struct UiSettings {
     /// Si la cámara está en modo top-down (F2). Cuando está activo, se oculta
     /// la hotbar y la rueda del ratón controla el zoom de la cámara.
     pub top_down_mode: bool,
+    /// Distancia de renderizado actual en chunks.
+    pub render_distance: i32,
 }
 
 #[derive(Clone, Copy)]
@@ -530,6 +535,7 @@ impl UiRenderer {
         pause_settings: bool,
         world_name: &str,
         world_seed: &str,
+        world_type: WorldType,
         world_field: Option<usize>,
         world_rows: &[(String, String)],
         selected_world: Option<usize>,
@@ -663,6 +669,7 @@ impl UiRenderer {
                     focused_button,
                     world_name,
                     world_seed,
+                    world_type,
                     world_field,
                 );
             }
@@ -1214,6 +1221,7 @@ impl UiRenderer {
         focus: Option<usize>,
         world_name: &str,
         world_seed: &str,
+        world_type: WorldType,
         world_field: Option<usize>,
     ) {
         let scale = gui_scale(width, height) as f32;
@@ -1326,17 +1334,30 @@ impl UiRenderer {
             );
         }
         let type_y = gh * 0.64;
+        let type_label = format!("World Type: {}", world_type.display_name());
+        self.main_button(
+            out,
+            &type_label,
+            x,
+            type_y,
+            field_w,
+            field_h,
+            scale,
+            cursor,
+            focus == Some(4),
+            true,
+        );
         bitmap_text(
             out,
             &self.glyphs,
             self.atlas_width,
             self.atlas_height,
-            "World Type: No Boxel (plano de césped sin voxeles)",
+            world_type_description(world_type),
             x,
-            type_y - 10.0,
+            type_y + field_h + 7.0,
             1.2,
             scale,
-            [0.8, 0.8, 0.8, 1.0],
+            [0.6, 0.6, 0.6, 1.0],
             false,
         );
         let btn_w = 100.0;
@@ -1874,29 +1895,156 @@ impl UiRenderer {
         let labels = [
             format!("VSync: {}", if settings.vsync { "ON" } else { "OFF" }),
             format!("Resolution: {}", resolution_label(settings.resolution)),
+            format!("Clouds: {}", settings.cloud_quality.label()),
             format!(
-                "Clouds: {}",
-                if settings.show_clouds { "ON" } else { "OFF" }
+                "Render Distance: {}",
+                crate::client_settings::render_distance_label(settings.render_distance)
             ),
             "Done".to_owned(),
         ];
         for (index, label) in labels.iter().enumerate() {
-            dashboard_button(
+            let row_y = y + index as f32 * 34.0 * panel_scale * scale;
+            if index == 3 {
+                self.render_slider(
+                    out,
+                    "Render Distance",
+                    settings.render_distance,
+                    crate::client_settings::MIN_RENDER_DISTANCE,
+                    crate::client_settings::MAX_RENDER_DISTANCE,
+                    x,
+                    row_y,
+                    w,
+                    h,
+                    cursor,
+                    focus == Some(index),
+                    scale,
+                    alpha,
+                    &crate::client_settings::render_distance_label,
+                );
+            } else {
+                dashboard_button(
+                    out,
+                    &self.glyphs,
+                    self.atlas_width,
+                    self.atlas_height,
+                    label,
+                    x,
+                    row_y,
+                    w,
+                    h,
+                    cursor,
+                    focus == Some(index),
+                    scale,
+                    alpha,
+                );
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn render_slider(
+        &self,
+        out: &mut Vec<f32>,
+        label: &str,
+        value: i32,
+        min: i32,
+        max: i32,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        cursor: (f64, f64),
+        focused: bool,
+        scale: f32,
+        alpha: f32,
+        format_value: &dyn Fn(i32) -> String,
+    ) {
+        let hovered = focused
+            || (cursor.0 as f32 >= x
+                && cursor.0 as f32 <= x + w
+                && cursor.1 as f32 >= y
+                && cursor.1 as f32 <= y + h);
+        if hovered {
+            tiled_rounded_button(out, x, y, w, h, 2.5 * scale, 12.0, 0.95 * alpha);
+        } else {
+            rounded_rect(
                 out,
-                &self.glyphs,
-                self.atlas_width,
-                self.atlas_height,
-                label,
                 x,
-                y + index as f32 * 34.0 * panel_scale * scale,
+                y,
                 w,
                 h,
-                cursor,
-                focus == Some(index),
-                scale,
-                alpha,
+                2.5 * scale,
+                [0.12, 0.14, 0.16, 0.65 * alpha],
             );
         }
+
+        let label_w = bitmap_width(&self.glyphs, label, 1.5) * scale;
+        bitmap_text(
+            out,
+            &self.glyphs,
+            self.atlas_width,
+            self.atlas_height,
+            label,
+            (x + 4.0 * scale) / scale,
+            (y + (h - 6.0 * scale) * 0.5) / scale,
+            1.5,
+            scale,
+            [1.0, 1.0, 1.0, alpha],
+            false,
+        );
+
+        let value_text = format_value(value);
+        let value_w = bitmap_width(&self.glyphs, &value_text, 1.5) * scale;
+        bitmap_text(
+            out,
+            &self.glyphs,
+            self.atlas_width,
+            self.atlas_height,
+            &value_text,
+            (x + w - value_w - 4.0 * scale) / scale,
+            (y + (h - 6.0 * scale) * 0.5) / scale,
+            1.5,
+            scale,
+            [1.0, 1.0, 1.0, alpha],
+            false,
+        );
+
+        let track_x = x + label_w + 8.0 * scale;
+        let track_w = (w - label_w - value_w - 16.0 * scale).max(12.0 * scale);
+        let track_y = y + h * 0.5 - 2.0 * scale;
+        rect(
+            out,
+            track_x,
+            track_y,
+            track_w,
+            4.0 * scale,
+            [0.0, 0.0, 0.0, 0.55 * alpha],
+        );
+        let ratio = if max <= min {
+            0.0
+        } else {
+            (value.clamp(min, max) - min) as f32 / (max - min) as f32
+        };
+        let fill_w = track_w * ratio;
+        if fill_w > 0.0 {
+            rect(
+                out,
+                track_x,
+                track_y,
+                fill_w,
+                4.0 * scale,
+                [0.28, 0.52, 0.72, alpha],
+            );
+        }
+        let knob_x = track_x + fill_w;
+        rect(
+            out,
+            knob_x - 2.0 * scale,
+            y + 3.0 * scale,
+            4.0 * scale,
+            h - 6.0 * scale,
+            [0.85, 0.9, 0.95, alpha],
+        );
     }
 
     fn render_input_controls(
@@ -2153,7 +2301,7 @@ impl UiRenderer {
                 let y0 = (panel_y + 36.0) * scale;
                 let button_w = (panel_w - 60.0) * scale;
                 let button_h = 21.0 * scale;
-                (0..4).find(|index| {
+                (0..5).find(|index| {
                     x >= x0
                         && x <= x0 + button_w
                         && y >= y0 + *index as f32 * 34.0 * scale
@@ -2711,7 +2859,8 @@ struct RowBounds {
 /// Descripción del tipo de mundo pendiente en la pantalla de creación.
 pub fn world_type_description(world_type: WorldType) -> &'static str {
     match world_type {
-        WorldType::NoBoxel => "Empty plane without cubes or block systems.",
+        WorldType::Flat => "Flat grass plane without hills or procedural relief.",
+        WorldType::NoBoxel => "Normal terrain with hills, mountains and procedural relief.",
     }
 }
 
@@ -3199,10 +3348,14 @@ mod tests {
     }
 
     #[test]
-    fn create_world_descriptions_match_java() {
+    fn create_world_descriptions_match_world_types() {
+        assert_eq!(
+            world_type_description(WorldType::Flat),
+            "Flat grass plane without hills or procedural relief."
+        );
         assert_eq!(
             world_type_description(WorldType::NoBoxel),
-            "Empty plane without cubes or block systems."
+            "Normal terrain with hills, mountains and procedural relief."
         );
     }
 

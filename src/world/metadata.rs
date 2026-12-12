@@ -8,7 +8,7 @@
 //!
 //! Los nombres de los campos siguen a `world.persistence.WorldMetadata`, pero
 //! solo se persiste el subconjunto que el cliente Rust consume hoy. Un archivo
-//! ausente o ilegible se interpreta como un mundo plano heredado para no
+//! ausente o ilegible se interpreta como un mundo normal heredado para no
 //! invalidar guardados anteriores.
 
 use std::fs;
@@ -54,8 +54,8 @@ impl WorldMetadata {
         }
     }
 
-    /// Metadatos de un mundo plano heredado, sin sidecar.
-    pub fn legacy_flat(world_path: &Path) -> Self {
+    /// Metadatos de un mundo normal heredado, sin sidecar.
+    pub fn legacy_default(world_path: &Path) -> Self {
         // Java usa el nombre de carpeta con `_` convertidos en espacios.
         let display_name = world_path
             .file_stem()
@@ -78,7 +78,7 @@ impl WorldMetadata {
         world_path.with_extension("world.json")
     }
 
-    /// Carga el sidecar y cae en [`Self::legacy_flat`] si falta o es inválido.
+    /// Carga el sidecar y cae en [`Self::legacy_default`] si falta o es inválido.
     pub fn load_or_legacy(world_path: &Path) -> Self {
         let path = Self::sidecar_path(world_path);
         match fs::read_to_string(&path) {
@@ -89,15 +89,15 @@ impl WorldMetadata {
                         "Metadatos de mundo inválidos en {}: {error}",
                         path.display()
                     );
-                    Self::legacy_flat(world_path)
+                    Self::legacy_default(world_path)
                 }
             },
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                Self::legacy_flat(world_path)
+                Self::legacy_default(world_path)
             }
             Err(error) => {
                 eprintln!("No se pudieron leer {}: {error}", path.display());
-                Self::legacy_flat(world_path)
+                Self::legacy_default(world_path)
             }
         }
     }
@@ -202,6 +202,7 @@ impl WorldType {
     /// `ChunkGenerator.id()` del generador por defecto para este tipo.
     pub const fn default_generator_id(self) -> &'static str {
         match self {
+            Self::Flat => "flat",
             Self::NoBoxel => "no_boxel",
         }
     }
@@ -226,6 +227,22 @@ mod tests {
     }
 
     #[test]
+    fn round_trip_preserves_flat_metadata() {
+        let metadata = WorldMetadata::new(
+            "Llanura",
+            123,
+            WorldType::Flat,
+            "flat",
+            "",
+            SpawnPoint::new(8.5, 1.0, 8.5),
+        );
+        let parsed = WorldMetadata::from_json(&metadata.to_json()).expect("JSON válido");
+        assert_eq!(parsed, metadata);
+        assert_eq!(parsed.world_type, WorldType::Flat);
+        assert_eq!(parsed.generator_id, "flat");
+    }
+
+    #[test]
     fn unknown_world_type_falls_back_to_no_boxel() {
         let parsed = WorldMetadata::from_json(
             r#"{"displayName":"Viejo","seed":7,"worldType":"OTRO","spawnY":12.5}"#,
@@ -246,7 +263,7 @@ mod tests {
 
     #[test]
     fn legacy_world_name_replaces_underscores_like_java_folder_name() {
-        let metadata = WorldMetadata::legacy_flat(Path::new("worlds/Costa_Norte.odeug"));
+        let metadata = WorldMetadata::legacy_default(Path::new("worlds/Costa_Norte.odeug"));
         assert_eq!(metadata.display_name, "Costa Norte");
         assert_eq!(metadata.world_type, WorldType::NoBoxel);
         assert_eq!(metadata.spawn, SpawnPoint::new(8.5, 6.0, 8.5));
