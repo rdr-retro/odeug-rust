@@ -71,10 +71,15 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
+      - name: Debug - show project structure
+        run: |
+          ls -la
+          ls -la "ODEUG Rust no boxel"
+
       - name: Build release
         run: |
           cd "ODEUG Rust no boxel"
-          cargo build --release --target ${{ matrix.target }} 2>&1
+          cargo build --release --target ${{ matrix.target }} --verbose 2>&1
 
       - name: Prepare release package
         run: |
