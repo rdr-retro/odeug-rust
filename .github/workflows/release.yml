@@ -77,19 +77,20 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+            "ODEUG Rust no boxel/target"
+          key: ${{ runner.os }}-cargo-${{ hashFiles('ODEUG Rust no boxel/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
 
       - name: Build release
-        run: cargo build --release --target ${{ matrix.target }} --manifest-path "ODEUG Rust no boxel/Cargo.toml"
+        run: cd "ODEUG Rust no boxel" && cargo build --release --target ${{ matrix.target }}
 
       - name: Prepare release package
         run: |
+          cd "ODEUG Rust no boxel"
           mkdir -p release/assets
-          cp "ODEUG Rust no boxel/target/${{ matrix.target }}/release/${{ matrix.executable }}" release/
-          cp -r "ODEUG Rust no boxel/assets/"* release/assets/
+          cp "target/${{ matrix.target }}/release/${{ matrix.executable }}" release/
+          cp -r assets/* release/assets/
           # Verify critical assets exist
           test -f release/assets/blocks.json
           test -f release/assets/textures/blocks/grass_a.png
@@ -99,8 +100,8 @@ jobs:
 
       - name: Create zip artifact
         run: |
-          cd release
-          zip -r ../${{ matrix.artifact }} .
+          cd "ODEUG Rust no boxel/release"
+          zip -r ../../${{ matrix.artifact }} .
 
       - name: Generate SHA-256 checksum
         run: |
