@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: odeug-windows-x64.zip
+            executable: odeug-rust.exe
+            system_deps: ''
+          - name: macos-arm64
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            artifact: odeug-macos-arm64.zip
+            executable: odeug-rust
+            system_deps: ''
+          - name: macos-x64
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            artifact: odeug-macos-x64.zip
+            executable: odeug-rust
+            system_deps: ''
+          - name: linux-x64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: odeug-linux-x64.zip
+            executable: odeug-rust
+            system_deps: |
+              sudo apt-get update && sudo apt-get install -y \
+                libglfw3-dev \
+                libgl1-mesa-dev \
+                libasound2-dev \
+                libpulse-dev \
+                libx11-dev \
+                libxi-dev \
+                libxrandr-dev \
+                libxinerama-dev \
+                libxcursor-dev \
+                libxxf86vm-dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies (Linux)
+        if: matrix.system_deps != ''
+        run: ${{ matrix.system_deps }}
+        shell: bash
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Build release
+        run: cargo build --release --target ${{ matrix.target }}
+        working-directory: ./ODEUG Rust no boxel
+
+      - name: Prepare release package
+        run: |
+          mkdir -p release/assets
+          cp target/${{ matrix.target }}/release/${{ matrix.executable }} release/
+          cp -r assets/* release/assets/
+          # Verify critical assets exist
+          test -f release/assets/blocks.json
+          test -f release/assets/textures/blocks/grass_a.png
+          test -f release/assets/textures/fire/fire_01.png
+          test -f release/assets/sfx/buttonmenu.ogg
+          test -f release/assets/sfx/block.ogg
+        working-directory: ./ODEUG Rust no boxel
+
+      - name: Create zip artifact
+        run: |
+          cd release
+          zip -r ../${{ matrix.artifact }} .
+        working-directory: ./ODEUG Rust no boxel
+
+      - name: Generate SHA-256 checksum
+        run: |
+          sha256sum ${{ matrix.artifact }} >> checksums.txt
+        working-directory: ./ODEUG Rust no boxel
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ODEUG Rust no boxel/${{ matrix.artifact }}
+          retention-days: 30
+
+      - name: Upload checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: checksums-${{ matrix.name }}
+          path: ODEUG Rust no boxel/checksums.txt
+          retention-days: 30
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: odeug-*.zip
+          merge-multiple: true
+
+      - name: Download all checksums
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: checksums-*
+          merge-multiple: true
+
+      - name: Combine checksums
+        run: |
+          cat artifacts/checksums-*.txt > artifacts/checksums.txt 2>/dev/null || true
+          cat artifacts/checksums.txt
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/odeug-windows-x64.zip
+            artifacts/odeug-macos-arm64.zip
+            artifacts/odeug-macos-x64.zip
+            artifacts/odeug-linux-x64.zip
+            artifacts/checksums.txt
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
