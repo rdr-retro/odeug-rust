@@ -12,6 +12,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  PROJECT_DIR: ODEUG Rust no boxel
 
 jobs:
   build:
@@ -77,14 +78,14 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+            ${{ env.PROJECT_DIR }}/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles(format('{0}/Cargo.lock', env.PROJECT_DIR)) }}
           restore-keys: |
             ${{ runner.os }}-cargo-
 
       - name: Build release
         run: cargo build --release --target ${{ matrix.target }}
-        working-directory: ./ODEUG Rust no boxel
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Prepare release package
         run: |
@@ -97,31 +98,31 @@ jobs:
           test -f release/assets/textures/fire/fire_01.png
           test -f release/assets/sfx/buttonmenu.ogg
           test -f release/assets/sfx/block.ogg
-        working-directory: ./ODEUG Rust no boxel
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Create zip artifact
         run: |
           cd release
           zip -r ../${{ matrix.artifact }} .
-        working-directory: ./ODEUG Rust no boxel
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Generate SHA-256 checksum
         run: |
           sha256sum ${{ matrix.artifact }} >> checksums.txt
-        working-directory: ./ODEUG Rust no boxel
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ODEUG Rust no boxel/${{ matrix.artifact }}
+          path: ${{ env.PROJECT_DIR }}/${{ matrix.artifact }}
           retention-days: 30
 
       - name: Upload checksums
         uses: actions/upload-artifact@v4
         with:
           name: checksums-${{ matrix.name }}
-          path: ODEUG Rust no boxel/checksums.txt
+          path: ${{ env.PROJECT_DIR }}/checksums.txt
           retention-days: 30
 
   release:
