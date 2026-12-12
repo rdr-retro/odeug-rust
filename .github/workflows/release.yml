@@ -26,28 +26,24 @@ jobs:
             target: x86_64-pc-windows-msvc
             artifact: odeug-windows-x64.zip
             executable: odeug-rust.exe
-            project_dir: 'ODEUG Rust no boxel'
             system_deps: ''
           - name: macos-arm64
             runner: macos-latest
             target: aarch64-apple-darwin
             artifact: odeug-macos-arm64.zip
             executable: odeug-rust
-            project_dir: 'ODEUG Rust no boxel'
             system_deps: ''
           - name: macos-x64
             runner: macos-latest
             target: x86_64-apple-darwin
             artifact: odeug-macos-x64.zip
             executable: odeug-rust
-            project_dir: 'ODEUG Rust no boxel'
             system_deps: ''
           - name: linux-x64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: odeug-linux-x64.zip
             executable: odeug-rust
-            project_dir: 'ODEUG Rust no boxel'
             system_deps: |
               sudo apt-get update && sudo apt-get install -y \
                 libglfw3-dev \
@@ -61,11 +57,6 @@ jobs:
                 libxcursor-dev \
                 libxxf86vm-dev
 
-    defaults:
-      run:
-        working-directory: ${{ matrix.project_dir }}
-        shell: bash
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,6 +64,7 @@ jobs:
       - name: Install system dependencies (Linux)
         if: matrix.system_deps != ''
         run: ${{ matrix.system_deps }}
+        shell: bash
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -85,19 +77,19 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            ${{ matrix.project_dir }}/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles(format('{0}/Cargo.lock', matrix.project_dir)) }}
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
 
       - name: Build release
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release --target ${{ matrix.target }} --manifest-path "ODEUG Rust no boxel/Cargo.toml"
 
       - name: Prepare release package
         run: |
           mkdir -p release/assets
-          cp target/${{ matrix.target }}/release/${{ matrix.executable }} release/
-          cp -r assets/* release/assets/
+          cp "ODEUG Rust no boxel/target/${{ matrix.target }}/release/${{ matrix.executable }}" release/
+          cp -r "ODEUG Rust no boxel/assets/"* release/assets/
           # Verify critical assets exist
           test -f release/assets/blocks.json
           test -f release/assets/textures/blocks/grass_a.png
@@ -118,14 +110,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ${{ matrix.project_dir }}/${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
           retention-days: 30
 
       - name: Upload checksums
         uses: actions/upload-artifact@v4
         with:
           name: checksums-${{ matrix.name }}
-          path: ${{ matrix.project_dir }}/checksums.txt
+          path: checksums.txt
           retention-days: 30
 
   release:
